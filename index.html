@@ -3582,6 +3582,32 @@
 
     document.addEventListener('fullscreenchange', updateSettingsButtons);
 
+    // =========================================================================
+    // AUTO FULLSCREEN ON LAUNCH (with first-interaction fallback)
+    // =========================================================================
+    function launchFullscreen() {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement && req) {
+        const res = req.call(el);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+      setTimeout(updateSettingsButtons, 150);
+    }
+
+    function setupAutoFullscreen() {
+      launchFullscreen();
+      const onFirstInteraction = () => {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          launchFullscreen();
+        }
+        window.removeEventListener('pointerdown', onFirstInteraction);
+        window.removeEventListener('keydown', onFirstInteraction);
+      };
+      window.addEventListener('pointerdown', onFirstInteraction, { once: true });
+      window.addEventListener('keydown', onFirstInteraction, { once: true });
+    }
+
     // Boot
     window.onload = () => {
       initWebGL2LeatherBackground();
@@ -3615,6 +3641,7 @@
       logEvent('Welcome to Metropoly London or NYC Edition!', 'text-amber-300');
       updateUI();
       startWelcomeAutoBoot();
+      setupAutoFullscreen();
     };
   </script>
 </body>
