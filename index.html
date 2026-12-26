@@ -1,0 +1,3593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>METROPOLY – Underground Transit Board Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brass-1: #f4d68c;
+      --brass-2: #c9973e;
+      --brass-3: #8c6220;
+      --slate-dark: #101b24;
+      --slate-mid: #192938;
+      --cream: #f4eee1;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+    .selectable-text, #event-log, #event-log *, input, textarea, select { user-select: text; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 10%, #1d3042 0%, #091118 100%);
+      color: #f8fafc;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-title { font-family: 'Cinzel', Georgia, serif; }
+    .font-hud { font-family: 'Oswald', 'Arial Narrow', sans-serif; }
+
+    /* Welcome Screen Splash */
+    #welcome-screen {
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #welcome-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    @keyframes bootProgress {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .boot-bar-fill {
+      animation: bootProgress 6s linear forwards;
+    }
+
+    /* Brass Art-Deco Panels */
+    .brass-panel {
+      background: linear-gradient(180deg, rgba(25, 41, 56, 0.96) 0%, rgba(13, 22, 30, 0.98) 100%);
+      border: 2px solid #c9973e;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 246, 209, 0.35),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.7),
+        0 8px 22px rgba(0, 0, 0, 0.65);
+      border-radius: 10px;
+    }
+
+    .brass-bevel {
+      background: linear-gradient(180deg, var(--brass-1) 0%, var(--brass-2) 55%, var(--brass-3) 100%);
+      color: #161d22;
+      border: 1px solid #fff2c6;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.75);
+    }
+
+    .gold-text {
+      background: linear-gradient(180deg, #fff6d1 0%, #e5b95c 52%, #a87421 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.9));
+    }
+
+    .header-stripe {
+      height: 3px;
+      background: linear-gradient(90deg, rgba(201,151,62,0.15) 0%, #d9a84c 50%, rgba(201,151,62,0.15) 100%);
+    }
+
+    .player-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+      border-radius: 8px;
+    }
+    .player-card.active-turn {
+      box-shadow: 0 0 16px rgba(244, 214, 140, 0.7), 0 0 0 2px #fde68a;
+      transform: scale(1.015);
+    }
+
+    .btn-roll {
+      background: linear-gradient(180deg, #52c46b 0%, #2f8e46 55%, #1d642e 100%);
+      border: 2px solid #9df0ae;
+      box-shadow: 0 4px 0 #13441f, 0 6px 14px rgba(0,0,0,0.5);
+      transition: all 0.12s ease;
+    }
+    .btn-roll:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-roll:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #13441f; }
+    .btn-roll:disabled { filter: grayscale(0.75) brightness(0.7); cursor: not-allowed; }
+
+    .btn-brass {
+      background: linear-gradient(180deg, #ebd088 0%, #c4943a 60%, #9b7022 100%);
+      color: #161f26;
+      border: 1px solid #fff2c2;
+      box-shadow: 0 2px 0 #5c4110, 0 3px 8px rgba(0,0,0,0.4);
+      transition: all 0.12s ease;
+    }
+    .btn-brass:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-brass:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 #5c4110; }
+    .btn-brass:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-override {
+      background: linear-gradient(180deg, #be123c 0%, #881337 100%);
+      color: #ffe4e6;
+      border: 1px solid #fda4af;
+      box-shadow: 0 2px 0 #4c0519, 0 3px 8px rgba(0,0,0,0.4);
+      transition: all 0.12s ease;
+    }
+    .btn-override:hover { filter: brightness(1.12); }
+    .btn-override:active { transform: translateY(1px); box-shadow: 0 1px 0 #4c0519; }
+
+    /* Enhanced Themed Dice Well & Brass Underground Dice */
+    .dice-well {
+      background:
+        radial-gradient(circle at 50% 40%, #1d3c2e 0%, #0d1f17 100%);
+      border: 2px solid #c9973e;
+      box-shadow:
+        inset 0 4px 14px rgba(0,0,0,0.85),
+        inset 0 0 8px rgba(244, 214, 140, 0.18),
+        0 1px 0 rgba(255,255,255,0.15);
+      border-radius: 10px;
+      position: relative;
+    }
+    .dice-well::before {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border: 1px dashed rgba(244, 214, 140, 0.25);
+      border-radius: 7px;
+      pointer-events: none;
+    }
+
+    .die {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(145deg, #243647 0%, #101b24 100%);
+      border: 2px solid #e5b95c;
+      border-radius: 8px;
+      box-shadow:
+        inset 0 1px 2px rgba(255, 246, 209, 0.45),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.7),
+        0 4px 10px rgba(0, 0, 0, 0.7);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 4px;
+      gap: 2px;
+      position: relative;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .die.surge-glow {
+      border-color: #fde047;
+      box-shadow: 0 0 14px rgba(253, 224, 71, 0.85), inset 0 1px 3px rgba(255, 255, 255, 0.5);
+    }
+    .pip {
+      width: 6px;
+      height: 6px;
+      background: radial-gradient(circle at 35% 35%, #fff7d6 0%, #e5b95c 60%, #9b7022 100%);
+      border-radius: 50%;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.85), 0 0 3px rgba(244, 214, 140, 0.5);
+      align-self: center;
+      justify-self: center;
+    }
+    @keyframes diceTumble {
+      0% { transform: rotate(0deg) scale(1) translateY(0); }
+      25% { transform: rotate(22deg) scale(1.12) translateY(-3px); }
+      50% { transform: rotate(-18deg) scale(0.95) translateY(2px); }
+      75% { transform: rotate(14deg) scale(1.08) translateY(-2px); }
+      100% { transform: rotate(0deg) scale(1) translateY(0); }
+    }
+    .dice-rolling { animation: diceTumble 0.36s ease-in-out infinite; }
+
+    /* Enhanced Transit Event Card */
+    .transit-card-art {
+      background: linear-gradient(145deg, #fbf6ea 0%, #e6dbc2 100%);
+      border: 2px solid #c9973e;
+      box-shadow: inset 0 0 12px rgba(140, 98, 32, 0.22), 0 6px 18px rgba(0,0,0,0.55);
+      position: relative;
+      overflow: hidden;
+    }
+    .transit-card-art::before {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border: 1px solid rgba(140, 98, 32, 0.35);
+      border-radius: 5px;
+      pointer-events: none;
+    }
+
+    /* Enhanced Rules Guide Cards */
+    .rule-card {
+      background: linear-gradient(180deg, rgba(16, 28, 39, 0.92) 0%, rgba(10, 18, 26, 0.96) 100%);
+      border: 1px solid rgba(201, 151, 62, 0.38);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 246, 209, 0.12), 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Online Pulse Indicator */
+    @keyframes onlinePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .online-dot {
+      animation: onlinePulse 1.6s ease-in-out infinite;
+    }
+
+    /* Center Board Grid */
+    #board-frame {
+      position: relative;
+      display: grid;
+      grid-template-columns: 78px repeat(7, 1fr) 78px;
+      grid-template-rows: 74px repeat(7, 1fr) 74px;
+      gap: 3px;
+      padding: 8px;
+      border-radius: 38px;
+      background: linear-gradient(145deg, #273949 0%, #0f1922 100%);
+      border: 3px solid #d9a84c;
+      box-shadow:
+        0 0 0 2px #0b1319,
+        0 0 0 5px #8c6220,
+        0 18px 45px rgba(0,0,0,0.85),
+        inset 0 2px 12px rgba(255,240,185,0.2);
+    }
+
+    .tile-cell {
+      position: relative;
+      background: linear-gradient(180deg, #1b2c3b 0%, #111d28 100%);
+      border: 1px solid rgba(201, 151, 62, 0.45);
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 2px;
+      text-align: center;
+      transition: filter 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+      overflow: visible;
+    }
+    .tile-cell:hover { filter: brightness(1.22); z-index: 15; }
+    .tile-cell.selected {
+      box-shadow: 0 0 0 2px #fde047, 0 0 12px rgba(253, 224, 71, 0.8);
+      z-index: 16;
+    }
+
+    .corner-cell { border: 2px solid #d9a84c; border-radius: 26px; font-weight: 800; }
+    .corner-tl { border-top-left-radius: 30px; background: radial-gradient(circle at 35% 35%, #3d331d, #18130a); }
+    .corner-tr { border-top-right-radius: 30px; background: radial-gradient(circle at 65% 35%, #4a1c1c, #1a0909); }
+    .corner-br { border-bottom-right-radius: 30px; background: radial-gradient(circle at 65% 65%, #163d5c, #081826); }
+    .corner-bl { border-bottom-left-radius: 30px; background: radial-gradient(circle at 35% 65%, #4f2c12, #1c0f06); }
+
+    .line-bar-top    { position: absolute; bottom: -3px; left: 0; right: 0; height: 6px; border-radius: 2px; }
+    .line-bar-bottom { position: absolute; top: -3px; left: 0; right: 0; height: 6px; border-radius: 2px; }
+    .line-bar-left   { position: absolute; right: -3px; top: 0; bottom: 0; width: 6px; border-radius: 2px; }
+    .line-bar-right  { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; border-radius: 2px; }
+
+    .node-dot {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #fffdf7;
+      border: 2px solid #16222c;
+      box-shadow: 0 0 6px rgba(255,255,255,0.85);
+      z-index: 6;
+    }
+
+    #center-image-container {
+      grid-column: 2 / 9;
+      grid-row: 2 / 9;
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #c9973e;
+      box-shadow: inset 0 0 28px rgba(0,0,0,0.85), 0 0 18px rgba(0,0,0,0.7);
+      background: #141210;
+    }
+    #center-station-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      filter: contrast(1.06) saturate(1.08);
+    }
+    .center-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 58%, rgba(10, 14, 18, 0.58) 100%);
+      box-shadow: inset 0 0 26px rgba(0,0,0,0.72);
+    }
+
+    /* Stop / Play Animation Toggle Overlay Button */
+    #btn-toggle-anim {
+      background: rgba(13, 22, 30, 0.78);
+      backdrop-filter: blur(4px);
+      border: 1.5px solid #e5b95c;
+      color: #fff2c6;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.65);
+      transition: all 0.16s ease;
+    }
+    #btn-toggle-anim:hover {
+      background: rgba(25, 41, 56, 0.94);
+      border-color: #fde68a;
+      transform: scale(1.05);
+    }
+    #btn-toggle-anim:active {
+      transform: scale(0.96);
+    }
+
+    .board-token {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      line-height: 1;
+      z-index: 25;
+      pointer-events: none;
+      transition: transform 0.2s ease;
+    }
+    @keyframes tokenBounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .board-token.active-tok { animation: tokenBounce 1s ease-in-out infinite; box-shadow: 0 0 10px #fde047; }
+
+    @keyframes toastPop {
+      0% { opacity: 0; transform: translateY(-10px) scale(0.95); }
+      15%, 82% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-8px) scale(0.95); }
+    }
+    .toast-anim { animation: toastPop 2.8s ease forwards; }
+
+    @keyframes cardFlipIn {
+      0% { transform: perspective(600px) rotateY(85deg) scale(0.8); opacity: 0; }
+      100% { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
+    }
+    .card-flip-in { animation: cardFlipIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    * { scrollbar-width: thin; scrollbar-color: #c9973e #0d161f; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d161f; }
+    ::-webkit-scrollbar-thumb { background: #c9973e; border-radius: 4px; }
+
+    /* =========================================================================
+       DYNAMIC PORTRAIT & NARROW VIEWPORT LAYOUT
+       ========================================================================= */
+    @media (orientation: portrait), (max-width: 900px) {
+      body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 6px;
+        gap: 6px;
+      }
+
+      header {
+        flex-wrap: wrap;
+        gap: 6px !important;
+      }
+      header > div:nth-child(1) { order: 2; flex: 1 1 44%; min-width: 0; padding: 6px 8px; }
+      header > div:nth-child(3) { order: 1; flex: 1 1 100%; padding: 6px 12px; }
+      header > div:nth-child(5) { order: 3; flex: 1 1 52%; min-width: 0; padding: 6px 8px; }
+      header > div:nth-child(5) > div:first-child { flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+
+      main {
+        flex-direction: column;
+        overflow: visible;
+        gap: 6px !important;
+      }
+
+      #board-section {
+        order: 1;
+        width: 100%;
+        flex: none;
+      }
+
+      #board-frame {
+        width: 100% !important;
+        max-width: 98vw !important;
+        aspect-ratio: 1 / 1;
+        height: auto !important;
+        max-height: none !important;
+        grid-template-columns: 11.5% repeat(7, 1fr) 11.5% !important;
+        grid-template-rows: 11.5% repeat(7, 1fr) 11.5% !important;
+        gap: 2px;
+        padding: 5px;
+        border-radius: 22px;
+      }
+
+      .corner-cell { border-radius: 16px; }
+      .corner-tl { border-top-left-radius: 18px; }
+      .corner-tr { border-top-right-radius: 18px; }
+      .corner-br { border-bottom-right-radius: 18px; }
+      .corner-bl { border-bottom-left-radius: 18px; }
+
+      .tile-cell { padding: 1px; border-radius: 3px; }
+      .tile-cell .font-hud { font-size: clamp(6px, 1.8vw, 9px) !important; line-height: 1.05; }
+      .tile-cell > div:last-child { font-size: clamp(5.5px, 1.5vw, 8px) !important; }
+      .node-dot { width: 6px; height: 6px; }
+      .line-bar-top, .line-bar-bottom { height: 4px; }
+      .line-bar-left, .line-bar-right { width: 4px; }
+
+      .board-token { width: 15px; height: 15px; font-size: 9px; border-width: 1.5px; }
+
+      #right-panel {
+        order: 2;
+        width: 100% !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        overflow: visible;
+        padding-right: 0;
+      }
+      #right-panel > div:nth-child(3) { grid-column: 1 / -1; }
+
+      #left-panel {
+        order: 3;
+        width: 100% !important;
+        overflow: visible;
+      }
+      #player-list {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 6px;
+        max-height: none;
+        overflow: visible;
+      }
+      #event-log-panel { height: 135px !important; }
+    }
+  </style>
+</head>
+<body class="p-2 gap-2">
+
+  <!-- WELCOME SCREEN (6-Second Auto-Boot to Setup Screen) -->
+  <div id="welcome-screen" class="fixed inset-0 z-[100] bg-[#070d12] flex items-center justify-center overflow-hidden">
+    <img
+      id="welcome-img"
+      src="https://drive.google.com/uc?export=view&id=19tW6RQfi8u5uaz7uU9KdXshUDYzRPrnw"
+      alt="Metropoly Welcome Screen"
+      class="absolute inset-0 w-full h-full object-cover object-center"
+    />
+    <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(5, 10, 15, 0.78) 100%);"></div>
+
+    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-md z-10 flex flex-col items-center gap-2">
+      <div class="brass-panel w-full px-4 py-2.5 flex flex-col gap-1.5 backdrop-blur-sm bg-[#0d161e]/85">
+        <div class="flex items-center justify-between text-[11px] font-hud tracking-widest uppercase">
+          <span class="text-amber-200">Loading Metropoly&hellip;</span>
+          <span id="welcome-countdown" class="text-emerald-300 font-bold">Auto-starting in 6s</span>
+        </div>
+        <div class="w-full h-2 bg-[#070d12] rounded-full overflow-hidden border border-amber-500/40">
+          <div class="boot-bar-fill h-full rounded-full" style="background: linear-gradient(90deg, #c9973e 0%, #fde68a 60%, #4ade80 100%);"></div>
+        </div>
+      </div>
+      <button onclick="dismissWelcomeScreen()" class="btn-brass px-5 py-1 rounded-full font-hud text-xs tracking-widest uppercase shadow-lg">
+        Skip to Setup &rarr;
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP ART-DECO HEADER BAR -->
+  <header class="w-full flex items-center justify-between gap-2 shrink-0 z-20">
+    <!-- Left: Round & Phase -->
+    <div class="brass-panel px-4 py-1.5 min-w-[175px]">
+      <div class="font-hud text-lg sm:text-xl tracking-wider text-amber-100 leading-none" id="hud-round">ROUND 1</div>
+      <div class="text-[9px] sm:text-[10px] font-semibold tracking-widest text-amber-300/90 uppercase mt-0.5" id="hud-phase">PHASE: ROLL &amp; MOVE</div>
+    </div>
+
+    <div class="hidden lg:flex flex-1 flex-col gap-1 px-2">
+      <div class="header-stripe"></div>
+      <div class="header-stripe"></div>
+    </div>
+
+    <!-- Center: Logo Plate -->
+    <div class="brass-panel px-6 sm:px-8 py-1.5 text-center border-2 border-amber-300 relative" style="box-shadow: 0 0 0 2px #091118, 0 0 0 4px #8c6220, 0 8px 22px rgba(0,0,0,0.75);">
+      <div class="font-title text-2xl sm:text-3xl font-extrabold tracking-[0.16em] gold-text leading-none">
+        METROPOLY
+      </div>
+      <div class="text-[8px] sm:text-[9px] tracking-[0.18em] text-amber-200/85 font-semibold mt-0.5 uppercase" id="hud-subtitle">
+        Ridership Edition &bull; Shared Revenue Rules
+      </div>
+    </div>
+
+    <div class="hidden lg:flex flex-1 flex-col gap-1 px-2">
+      <div class="header-stripe"></div>
+      <div class="header-stripe"></div>
+    </div>
+
+    <!-- Right: Timer, Buttons & Pool -->
+    <div class="brass-panel px-3 py-1.5 flex flex-col gap-1 shrink-0">
+      <div class="flex items-center gap-1.5 flex-wrap justify-end">
+        <span id="hud-online-badge" class="hidden items-center gap-1 bg-emerald-950/90 border border-emerald-400/70 text-emerald-200 px-2 py-0.5 rounded text-[10px] font-hud tracking-wider">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 online-dot"></span>
+          <span id="hud-online-text">ONLINE</span>
+        </span>
+        <div class="font-hud text-sm tracking-widest text-amber-200 bg-[#0d1720] px-2 py-0.5 rounded border border-amber-500/40" id="hud-timer">0:45</div>
+        <button onclick="openBankStatement()" class="btn-brass px-2 py-0.5 rounded text-[10px] font-hud tracking-wider" title="View Bank Statement (Pauses Game)">📜 STATEMENT</button>
+        <button onclick="togglePause()" id="btn-pause" class="btn-brass px-2 py-0.5 rounded text-[10px] font-hud tracking-wider">PAUSE</button>
+        <button onclick="openModal('info-modal')" class="btn-brass px-2 py-0.5 rounded text-[10px] font-hud tracking-wider">RULES</button>
+        <button onclick="openSettingsModal()" class="btn-brass px-2 py-0.5 rounded text-[11px] font-hud tracking-wider" title="Settings">⚙️</button>
+        <button onclick="restartGame()" class="btn-brass px-2 py-0.5 rounded text-[10px] font-hud tracking-wider">RESTART</button>
+      </div>
+      <div class="flex items-center justify-between text-[10px] font-hud tracking-wider px-0.5">
+        <span class="text-slate-300">POOL: <strong class="text-emerald-300" id="hud-pool">£400</strong></span>
+        <span class="text-slate-300 ml-3">LEVEL: <strong class="text-amber-200" id="hud-difficulty">MEDIUM</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <main class="flex-1 flex gap-2.5 min-h-0 relative">
+
+    <!-- LEFT COLUMN: TRANSIT OPERATORS & EVENT LOG -->
+    <aside id="left-panel" class="w-[235px] xl:w-[255px] shrink-0 flex flex-col gap-2 min-h-0">
+      <div class="brass-panel p-2 flex flex-col gap-1.5 flex-1 min-h-0">
+        <div class="text-center font-hud text-xs tracking-[0.18em] text-amber-200 uppercase border-b border-amber-500/40 pb-1">
+          Transit Operators
+        </div>
+        <div id="player-list" class="flex flex-col gap-1.5 overflow-y-auto flex-1 pr-0.5"></div>
+      </div>
+
+      <div id="event-log-panel" class="brass-panel p-2 h-[160px] shrink-0 flex flex-col">
+        <div class="text-center font-hud text-[11px] tracking-[0.18em] text-amber-200 uppercase border-b border-amber-500/40 pb-0.5 mb-1">
+          Transit Event Log
+        </div>
+        <div class="flex gap-1.5 flex-1 min-h-0">
+          <div id="event-log" class="flex-1 bg-[#0b131b] border border-slate-700/80 rounded p-1.5 overflow-y-auto text-[10px] leading-snug text-slate-200 space-y-1"></div>
+          <div onclick="showLastCardPopup()" class="w-[74px] shrink-0 transit-card-art text-[#1a2229] rounded-md p-1.5 flex flex-col items-center justify-center text-center cursor-pointer hover:brightness-105 transition" title="Click to inspect last Transit Card">
+            <div class="text-[6.5px] font-extrabold tracking-widest bg-[#101b24] text-amber-200 px-1.5 py-0.5 rounded uppercase border border-amber-500/60">Transit Card</div>
+            <div class="text-xl my-0.5 drop-shadow" id="last-card-icon">⚡</div>
+            <div class="font-hud text-[8.5px] leading-tight uppercase font-bold text-[#101b24]" id="last-card-title">Express Surge</div>
+            <div class="text-[9px] font-extrabold text-emerald-800 mt-0.5" id="last-card-val">+£150</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER: 32-TILE ROUNDED BOARD -->
+    <section id="board-section" class="flex-1 flex items-center justify-center min-w-0 min-h-0 relative">
+      <div id="board-frame" class="w-full h-full max-w-[920px] max-h-[760px]">
+        <div id="center-image-container">
+          <img
+            id="center-station-img"
+            src="https://drive.google.com/uc?export=view&id=1-JJKeIKkSc96Jmmw-1XwEKbbL6wKv-F0"
+            alt="Metropoly Underground Transit Station Centerpiece"
+          />
+          <div class="center-vignette"></div>
+
+          <button
+            id="btn-toggle-anim"
+            type="button"
+            onclick="toggleCenterAnimation()"
+            title="Stop animated GIF / switch to static image"
+            class="absolute bottom-3 left-3 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-full font-hud text-[10px] sm:text-xs tracking-wider uppercase cursor-pointer"
+          >
+            <span id="anim-toggle-icon" class="text-xs leading-none">⏹</span>
+            <span id="anim-toggle-label">STOP</span>
+          </button>
+
+          <div id="toast-container" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1"></div>
+          <div class="pointer-events-none absolute bottom-3 right-3 z-20 opacity-90 drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)]">
+            <svg width="58" height="58" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="50" cy="50" r="36" stroke="#f4d68c" stroke-width="1.5" stroke-opacity="0.7"/>
+              <polygon points="50,12 56,44 50,50 44,44" fill="#f4d68c"/>
+              <polygon points="50,88 56,56 50,50 44,56" fill="#c9973e"/>
+              <polygon points="88,50 56,44 50,50 56,56" fill="#c9973e"/>
+              <polygon points="12,50 44,44 50,50 44,56" fill="#c9973e"/>
+              <text x="50" y="9" text-anchor="middle" fill="#fff2c6" font-family="Cinzel, serif" font-size="10" font-weight="700">N</text>
+              <text x="50" y="98" text-anchor="middle" fill="#f4d68c" font-family="Cinzel, serif" font-size="9" font-weight="700">S</text>
+              <text x="95" y="53" text-anchor="middle" fill="#f4d68c" font-family="Cinzel, serif" font-size="9" font-weight="700">E</text>
+              <text x="5" y="53" text-anchor="middle" fill="#f4d68c" font-family="Cinzel, serif" font-size="9" font-weight="700">W</text>
+              <circle cx="50" cy="50" r="5" fill="#fff2c6" stroke="#8c6220" stroke-width="1.5"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: DEED CARD, CONTROL CONSOLE & CORNERS -->
+    <aside id="right-panel" class="w-[244px] xl:w-[264px] shrink-0 flex flex-col gap-1.5 min-h-0 overflow-y-auto pr-0.5">
+      <div class="brass-panel p-1.5 shrink-0 flex flex-col">
+        <div class="text-center font-hud text-[10px] tracking-[0.14em] text-amber-200 uppercase mb-0.5">
+          Selected Square: Deed
+        </div>
+        <div class="transit-card-art text-[#17212b] rounded-lg p-2 flex flex-col">
+          <div id="deed-header" class="bg-blue-600 text-white rounded py-1 px-2 text-center shadow border border-white/25">
+            <div id="deed-name" class="font-hud text-sm sm:text-base tracking-wide leading-tight uppercase">BOWLING GREEN</div>
+            <div id="deed-line" class="text-[8px] sm:text-[8.5px] font-semibold tracking-widest text-white/90 uppercase">BLUE LINE &bull; #2 OF 32</div>
+          </div>
+
+          <div class="text-center font-hud text-sm sm:text-base text-[#121a21] mt-1 leading-tight font-bold" id="deed-rent">FARE: £3 / PAX</div>
+
+          <div class="border-t border-amber-700/30 mt-0.5 pt-0.5 text-[10px] space-y-0.5 font-medium leading-tight" id="deed-tiers"></div>
+
+          <div class="mt-1 pt-0.5 border-t border-amber-700/30 text-center">
+            <div id="deed-owner" class="font-hud text-xs text-emerald-800 tracking-wide uppercase font-bold">FOR SALE: £120</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1 mt-1">
+            <button id="btn-mortgage" onclick="onMortgageSelected()" class="btn-brass py-0.5 rounded font-hud text-[9.5px] tracking-wider uppercase">MORTGAGE</button>
+            <button id="btn-unmortgage" onclick="onUnmortgageSelected()" class="btn-brass py-0.5 rounded font-hud text-[9.5px] tracking-wider uppercase">UNMORTGAGE</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="brass-panel p-2 shrink-0 flex flex-col gap-1.5">
+        <div class="text-center font-hud text-[10px] tracking-[0.16em] text-amber-200 uppercase border-b border-amber-500/40 pb-0.5">
+          Control Console
+        </div>
+
+        <div class="dice-well h-[54px] flex items-center justify-center gap-4">
+          <div id="die-1" class="die"></div>
+          <div id="die-2" class="die"></div>
+        </div>
+
+        <button id="btn-roll" onclick="onRollClick()" class="btn-roll w-full py-1.5 rounded-lg font-hud text-lg tracking-widest text-white uppercase">
+          ROLL DICE
+        </button>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-buy-upgrade" onclick="onBuyOrUpgrade()" class="btn-brass py-1 rounded font-hud text-[10px] tracking-wider uppercase truncate" disabled>
+            BUY / UPGRADE
+          </button>
+          <button id="btn-end-turn" onclick="onEndTurn()" class="btn-brass py-1 rounded font-hud text-[10px] tracking-wider uppercase truncate" disabled>
+            END TURN
+          </button>
+        </div>
+
+        <button id="btn-buyout" onclick="openBuyoutModal()" class="hidden w-full py-1 rounded font-hud text-[10.5px] tracking-wider uppercase text-white border border-amber-300 shadow transition" style="background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);">
+          🤝 BUYOUT STATION (3 LEFT)
+        </button>
+
+        <button id="btn-portfolio" onclick="openPortfolioModal()" class="btn-brass w-full py-1 rounded font-hud text-[10px] tracking-wider uppercase">
+          🏢 VIEW PORTFOLIO
+        </button>
+
+        <button id="btn-force-end-turn" onclick="forceEndTurnOverride()" class="btn-override w-full py-1 rounded font-hud text-[10px] tracking-wider uppercase" title="Override stuck turn, stopped timer, or frozen buttons and advance to the next player">
+          ⚡ FORCE END TURN (OVERRIDE)
+        </button>
+      </div>
+
+      <div class="brass-panel p-1.5 mt-auto shrink-0 flex flex-col gap-0.5">
+        <div class="text-center font-hud text-[10px] tracking-[0.14em] text-amber-200 uppercase border-b border-amber-500/40 pb-0.5">
+          Bonus &amp; Penalty Corners
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-1 gap-0.5">
+          <button onclick="selectTile(0)" class="flex items-center justify-between text-[9.5px] hover:bg-white/5 px-1.5 py-0.5 rounded">
+            <span class="text-amber-200 font-semibold">★ Terminus</span>
+            <span class="text-emerald-300 font-bold" id="corner-terminus-lbl">+£200</span>
+          </button>
+          <button onclick="selectTile(8)" class="flex items-center justify-between text-[9.5px] hover:bg-white/5 px-1.5 py-0.5 rounded">
+            <span class="text-rose-300 font-semibold">⚠️ Signal Fail</span>
+            <span class="text-rose-400 font-bold" id="corner-signal-lbl">-£100</span>
+          </button>
+          <button onclick="selectTile(16)" class="flex items-center justify-between text-[9.5px] hover:bg-white/5 px-1.5 py-0.5 rounded">
+            <span class="text-cyan-300 font-semibold">🎁 Jackpot</span>
+            <span class="text-cyan-200 font-bold">Win Pool</span>
+          </button>
+          <button onclick="selectTile(24)" class="flex items-center justify-between text-[9.5px] hover:bg-white/5 px-1.5 py-0.5 rounded">
+            <span class="text-orange-300 font-semibold">🛑 Audit</span>
+            <span class="text-orange-400 font-bold" id="corner-audit-lbl">-£10/pax</span>
+          </button>
+        </div>
+        <div class="text-[8px] text-center text-slate-400 border-t border-amber-500/20 pt-0.5 mt-0.5">
+          Space/R: Roll &bull; E: End Turn &bull; P: Pause &bull; B: Statement
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- STATION BUYOUT NEGOTIATION MODAL -->
+  <div id="buyout-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[68] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('buyout-modal')">
+    <div class="brass-panel max-w-lg w-full p-5 relative selectable-text flex flex-col max-h-[92dvh] overflow-y-auto">
+      <button onclick="closeModal('buyout-modal')" class="brass-bevel absolute top-3 right-3 w-7 h-7 rounded-full font-bold text-sm">✕</button>
+      <div class="text-center border-b border-amber-500/40 pb-2 mb-3 pr-6">
+        <h3 class="font-hud text-2xl text-amber-200 tracking-wider leading-none">🤝 STATION BUYOUT</h3>
+        <div id="buyout-subtitle" class="text-xs text-slate-300 mt-1">Make an offer to take over this station</div>
+      </div>
+
+      <div class="flex items-center justify-between bg-[#0b131b] border border-amber-500/35 rounded-lg px-3 py-2 mb-3">
+        <span class="text-xs font-hud tracking-wider text-amber-200 uppercase">Offers Remaining</span>
+        <div id="buyout-chances-dots" class="flex items-center gap-1.5 text-sm font-bold text-emerald-300"></div>
+      </div>
+
+      <div id="buyout-target-info" class="bg-[#101c27] border border-amber-500/40 rounded-lg p-3 mb-3 flex items-center justify-between gap-2"></div>
+
+      <div id="buyout-composer" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="buyout-type-cash" onclick="setBuyoutDealType('cash')" class="btn-brass py-1.5 rounded font-hud text-xs tracking-wider uppercase">
+            💷 CASH ONLY
+          </button>
+          <button id="buyout-type-combo" onclick="setBuyoutDealType('combo')" class="brass-panel py-1.5 rounded font-hud text-xs tracking-wider uppercase text-amber-100">
+            💷 + 🚇 CASH &amp; PROPERTY
+          </button>
+        </div>
+
+        <div class="bg-[#101c27] border border-slate-700 rounded-lg p-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="buyout-cash-input" class="text-xs font-hud tracking-wider text-amber-200 uppercase">Cash Offer (<span id="buyout-cur-sym">£</span>)</label>
+            <span class="text-[11px] text-slate-400">Your Cash: <strong id="buyout-buyer-cash" class="text-emerald-300">£0</strong></span>
+          </div>
+          <input id="buyout-cash-input" type="number" min="0" step="10" value="0"
+            class="w-full bg-[#0b131b] border border-amber-500/50 rounded px-3 py-2 text-base font-bold text-emerald-300 outline-none focus:border-amber-300" />
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" onclick="setBuyoutCashPreset(1.0)" class="brass-panel px-2 py-0.5 rounded text-[10px] font-hud text-amber-100">1.0× Price</button>
+            <button type="button" onclick="setBuyoutCashPreset(1.25)" class="brass-panel px-2 py-0.5 rounded text-[10px] font-hud text-amber-100">1.25× Price</button>
+            <button type="button" onclick="setBuyoutCashPreset(1.5)" class="brass-panel px-2 py-0.5 rounded text-[10px] font-hud text-amber-100">1.5× Price</button>
+            <button type="button" onclick="setBuyoutCashPreset(2.0)" class="brass-panel px-2 py-0.5 rounded text-[10px] font-hud text-amber-100">2.0× Price</button>
+          </div>
+        </div>
+
+        <div id="buyout-property-section" class="hidden bg-[#101c27] border border-slate-700 rounded-lg p-3">
+          <div class="text-xs font-hud tracking-wider text-amber-200 uppercase mb-1.5">Select Your Station to Trade</div>
+          <div id="buyout-property-list" class="max-h-[140px] overflow-y-auto space-y-1.5 pr-1"></div>
+        </div>
+
+        <div id="buyout-feedback" class="text-center text-xs min-h-[18px] font-semibold"></div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="closeModal('buyout-modal')" class="brass-panel py-2 rounded-lg font-hud text-xs tracking-wider text-amber-100 uppercase">CANCEL</button>
+          <button id="btn-submit-buyout" onclick="submitBuyoutOffer()" class="btn-roll py-2 rounded-lg font-hud text-sm tracking-wider text-white uppercase">SEND OFFER</button>
+        </div>
+      </div>
+
+      <div id="buyout-owner-response" class="hidden space-y-3">
+        <div class="bg-[#0b131b] border-2 border-amber-400 rounded-lg p-3 text-center">
+          <div class="text-[10px] font-hud tracking-widest text-amber-300 uppercase mb-1">Decision Required</div>
+          <div id="buyout-response-text" class="text-sm text-white font-semibold leading-snug"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="respondToBuyoutOffer(false)" class="bg-rose-800 hover:bg-rose-700 border border-rose-400 py-2 rounded-lg font-hud text-sm tracking-wider text-white uppercase">REJECT OFFER</button>
+          <button onclick="respondToBuyoutOffer(true)" class="btn-roll py-2 rounded-lg font-hud text-sm tracking-wider text-white uppercase">ACCEPT DEAL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BANK STATEMENT MODAL -->
+  <div id="bank-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[65] flex items-center justify-center p-4" onclick="if(event.target===this) closeBankStatement()">
+    <div class="brass-panel max-w-2xl w-full p-5 relative selectable-text flex flex-col max-h-[90dvh]">
+      <button onclick="closeBankStatement()" class="brass-bevel absolute top-3 right-3 w-7 h-7 rounded-full font-bold text-sm">✕</button>
+      <div class="flex items-center justify-between pr-8 mb-2 border-b border-amber-500/40 pb-2">
+        <div>
+          <h3 class="font-hud text-2xl text-amber-200 tracking-wider leading-none">📜 METROPOLY BANK STATEMENT</h3>
+          <div class="text-[11px] text-emerald-300 mt-1 font-semibold">Game is PAUSED while viewing &bull; Renews automatically after each round</div>
+        </div>
+        <div class="flex gap-1.5">
+          <button id="tab-stmt-current" onclick="switchStatementTab('current')" class="btn-brass px-3 py-1 rounded font-hud text-xs">CURRENT ROUND</button>
+          <button id="tab-stmt-prev" onclick="switchStatementTab('prev')" class="brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100">PREV ROUND</button>
+        </div>
+      </div>
+      <div id="bank-statement-summary" class="grid grid-cols-3 gap-2 mb-3 text-center"></div>
+      <div class="flex-1 overflow-y-auto bg-[#0b131b] border border-amber-500/30 rounded-lg p-2">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="text-amber-300 border-b border-amber-500/30 font-hud tracking-wider uppercase text-[10px]">
+              <th class="py-1.5 px-2">Round</th>
+              <th class="py-1.5 px-2">Operator</th>
+              <th class="py-1.5 px-2">Transaction</th>
+              <th class="py-1.5 px-2 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="bank-statement-rows" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+        </table>
+      </div>
+      <div class="mt-3 flex justify-end">
+        <button onclick="closeBankStatement()" class="btn-roll px-6 py-1.5 rounded-lg font-hud text-sm tracking-wider text-white uppercase">CLOSE &amp; RESUME</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PORTFOLIO MODAL -->
+  <div id="portfolio-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[62] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('portfolio-modal')">
+    <div class="brass-panel max-w-2xl w-full p-5 relative selectable-text flex flex-col max-h-[90dvh]">
+      <button onclick="closeModal('portfolio-modal')" class="brass-bevel absolute top-3 right-3 w-7 h-7 rounded-full font-bold text-sm">✕</button>
+      <div class="mb-2 border-b border-amber-500/40 pb-2 pr-8">
+        <h3 class="font-hud text-2xl text-amber-200 tracking-wider leading-none">🏢 STATION PORTFOLIO</h3>
+        <div id="portfolio-subtitle" class="text-xs text-slate-300 mt-1">Owned stations and expansion progress</div>
+      </div>
+      <div id="portfolio-stats" class="grid grid-cols-3 gap-2 mb-3 text-center"></div>
+      <div id="portfolio-list" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- TRANSIT CARD POPUP MODAL -->
+  <div id="card-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[70] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('card-modal')">
+    <div class="transit-card-art card-flip-in max-w-xs w-full p-6 rounded-xl text-center text-[#17212b] relative">
+      <div class="inline-block bg-[#101b24] text-amber-200 font-hud text-[10px] tracking-[0.2em] px-3 py-1 rounded-full uppercase border border-amber-400 mb-3">
+        Metropoly Transit Card
+      </div>
+      <div id="card-modal-icon" class="text-6xl my-2 drop-shadow-md">⚡</div>
+      <h3 id="card-modal-title" class="font-hud text-2xl tracking-wider uppercase text-[#101b24] font-bold">Express Surge</h3>
+      <div id="card-modal-val" class="font-hud text-3xl font-extrabold text-emerald-800 my-1">+£150</div>
+      <p id="card-modal-desc" class="text-xs text-slate-700 font-medium mt-1 mb-4">Bonus surge payout credited to your operating account.</p>
+      <button onclick="closeModal('card-modal')" class="btn-brass px-6 py-1.5 rounded-lg font-hud text-sm tracking-wider uppercase">ACKNOWLEDGE</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('settings-modal')">
+    <div class="brass-panel max-w-md w-full p-5 relative selectable-text space-y-3 max-h-[92dvh] overflow-y-auto">
+      <button onclick="closeModal('settings-modal')" class="brass-bevel absolute top-3 right-3 w-7 h-7 rounded-full font-bold text-sm">✕</button>
+      <h3 class="font-hud text-2xl text-amber-200 tracking-wider">⚙️ SETTINGS</h3>
+
+      <div class="space-y-2 text-sm">
+        <div class="flex items-center justify-between bg-[#101c27] border border-amber-500/30 rounded-lg px-3 py-2">
+          <div>
+            <div class="font-semibold text-white">Sound Effects (SFX)</div>
+            <div class="text-[11px] text-slate-400">Dice, movement, buy &amp; payout audio</div>
+          </div>
+          <button id="settings-sfx-btn" onclick="toggleSound()" class="btn-brass px-3 py-1 rounded font-hud text-xs tracking-wider">ON</button>
+        </div>
+
+        <div class="flex items-center justify-between bg-[#101c27] border border-amber-500/30 rounded-lg px-3 py-2">
+          <div>
+            <div class="font-semibold text-white">Center Animation</div>
+            <div class="text-[11px] text-slate-400">Switch between animated GIF &amp; static image</div>
+          </div>
+          <button id="settings-anim-btn" onclick="toggleCenterAnimation()" class="btn-brass px-3 py-1 rounded font-hud text-xs tracking-wider">ON</button>
+        </div>
+
+        <div class="flex items-center justify-between bg-[#101c27] border border-amber-500/30 rounded-lg px-3 py-2">
+          <div>
+            <div class="font-semibold text-white">Fullscreen Mode</div>
+            <div class="text-[11px] text-slate-400">Maximize board view</div>
+          </div>
+          <button id="settings-fs-btn" onclick="toggleFullscreen()" class="btn-brass px-3 py-1 rounded font-hud text-xs tracking-wider">ENTER</button>
+        </div>
+
+        <div class="flex items-center justify-between bg-[#101c27] border border-amber-500/30 rounded-lg px-3 py-2">
+          <div>
+            <div class="font-semibold text-white">Auto-Save</div>
+            <div class="text-[11px] text-slate-400">Save progress automatically each turn</div>
+          </div>
+          <button id="settings-autosave-btn" onclick="toggleAutoSave()" class="btn-brass px-3 py-1 rounded font-hud text-xs tracking-wider">ON</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="saveGameToStorage(true)" class="btn-brass py-2 rounded font-hud text-xs tracking-wider">💾 SAVE NOW</button>
+          <button onclick="downloadWebApp()" class="btn-brass py-2 rounded font-hud text-xs tracking-wider">⬇ DOWNLOAD APP</button>
+          <button onclick="exportSave()" class="btn-brass py-2 rounded font-hud text-xs tracking-wider">📤 EXPORT SAVE</button>
+          <button onclick="triggerImportSave()" class="btn-brass py-2 rounded font-hud text-xs tracking-wider">📥 IMPORT SAVE</button>
+        </div>
+        <input type="file" id="import-save-input" accept=".json,application/json" class="hidden" onchange="importSaveFile(event)" />
+        <div id="settings-status" class="text-center text-[11px] text-emerald-300 min-h-[16px]"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENHANCED RULES GUIDE MODAL -->
+  <div id="info-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[66] flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeModal('info-modal')">
+    <div class="brass-panel max-w-3xl w-full p-4 sm:p-6 relative selectable-text flex flex-col max-h-[92dvh]">
+      <button onclick="closeModal('info-modal')" class="brass-bevel absolute top-3 right-3 w-8 h-8 rounded-full font-bold text-sm">✕</button>
+
+      <div class="text-center border-b border-amber-500/40 pb-3 mb-4 pr-6">
+        <div class="inline-block bg-[#0c1620] border border-amber-500/50 rounded-full px-3 py-0.5 text-[10px] font-hud tracking-[0.2em] text-amber-300 uppercase mb-1">
+          Operator's Handbook &bull; Shared Revenue Economy
+        </div>
+        <h3 class="font-title text-2xl sm:text-3xl gold-text tracking-widest uppercase">HOW TO PLAY</h3>
+        <p class="text-xs text-slate-300 mt-1">Build your underground empire, upgrade stations, and share ridership revenue.</p>
+      </div>
+
+      <div class="flex-1 overflow-y-auto pr-1 space-y-3">
+        <div class="rule-card border-l-4 border-l-emerald-400">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="text-lg">🚀</span>
+            <h4 class="font-hud text-sm sm:text-base text-emerald-300 tracking-wider uppercase">Game Modes: Solo, Local (2–4P) &amp; Online (GitHub)</h4>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-200">
+            <div class="bg-[#0b131b] rounded-lg p-2 border border-slate-700/70">
+              <div class="font-bold text-amber-200 mb-0.5">1. Solo vs AI</div>
+              <div>Play against 1–4 AI opponents at Easy, Medium, or Hard difficulty.</div>
+            </div>
+            <div class="bg-[#0b131b] rounded-lg p-2 border border-slate-700/70">
+              <div class="font-bold text-amber-200 mb-0.5">2. Local 2–4 Humans</div>
+              <div>Pass &amp; Play on one device with <strong>2, 3, or 4 human players</strong> (plus optional AI).</div>
+            </div>
+            <div class="bg-[#0b131b] rounded-lg p-2 border border-slate-700/70">
+              <div class="font-bold text-amber-200 mb-0.5">3. Online (GitHub Lobby)</div>
+              <div>Enter your <strong>nick_name</strong>, connect a GitHub Gist room (or local tab-sync fallback), wait in the lobby, and play live!</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rule-card border-l-4 border-l-cyan-400">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="text-lg">💷</span>
+            <h4 class="font-hud text-sm sm:text-base text-cyan-300 tracking-wider uppercase">Economy &amp; Shared Revenue Rules</h4>
+          </div>
+          <ul class="text-xs text-slate-200 space-y-1.5 leading-snug">
+            <li>&bull; <strong>Own Unmortgaged Station:</strong> Keep <strong>100%</strong> of the revenue! Upgraded stations earn a bonus on basic revenue:
+              <span class="text-amber-200 font-semibold">Lv 1: +15% &bull; Lv 2: +35% &bull; Lv 3: +65%</span>.</li>
+            <li>&bull; <strong>Line Monopoly:</strong> Owning all 7 stations in one colour <strong>doubles (2&times;)</strong> all revenues on that line.</li>
+            <li>&bull; <strong>Competitor Station (Shared Revenue):</strong> Revenue is split between the <strong>Owner / Non-Owner</strong>:
+              <span class="text-emerald-300 font-semibold">Base: 65/35 &bull; Lv 1: 75/25 &bull; Lv 2: 80/20 &bull; Lv 3: 90/10</span>.</li>
+            <li>&bull; <strong>Mortgaged Stations:</strong> Generate <strong>zero revenue</strong> for everyone.</li>
+            <li>&bull; <strong>Doubles or 7:</strong> Triggers a <strong>2&times; Peak-Hour Surge</strong>!</li>
+          </ul>
+        </div>
+
+        <div class="rule-card border-l-4 border-l-amber-400">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="text-lg">🤝</span>
+            <h4 class="font-hud text-sm sm:text-base text-amber-300 tracking-wider uppercase">Station Buyout (Takeover Offers)</h4>
+          </div>
+          <ul class="text-xs text-slate-200 space-y-1.5 leading-snug">
+            <li>&bull; <strong>Must Land on the Station:</strong> To buy out a rival operator's station, you must land directly on it during your turn.</li>
+            <li>&bull; <strong>3 Offer Chances:</strong> You get up to <strong>3 offer chances per landing</strong> to negotiate a takeover before your turn ends.</li>
+            <li>&bull; <strong>Deal Types:</strong> Offer either <strong>Cash Only</strong> or a <strong>Cash + Property</strong> trade using one of your owned stations.</li>
+          </ul>
+        </div>
+
+        <div class="rule-card">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-lg">🗺️</span>
+            <h4 class="font-hud text-sm sm:text-base text-amber-200 tracking-wider uppercase">The 4 Corner Squares</h4>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div class="flex items-start gap-2.5 bg-[#0b131b] rounded-lg p-2.5 border border-amber-500/25">
+              <span class="text-xl leading-none">★</span>
+              <div>
+                <div class="font-bold text-amber-200">Terminus Bonus</div>
+                <div class="text-slate-300">Pass or land to collect <strong>200 + 10 per upgraded level</strong> you own. Landing also draws a Transit Card!</div>
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5 bg-[#0b131b] rounded-lg p-2.5 border border-rose-500/25">
+              <span class="text-xl leading-none">⚠️</span>
+              <div>
+                <div class="font-bold text-rose-300">Signal Failure</div>
+                <div class="text-slate-300">Pay <strong>100</strong> directly into the Commuter Fares Pool.</div>
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5 bg-[#0b131b] rounded-lg p-2.5 border border-cyan-500/25">
+              <span class="text-xl leading-none">🎁</span>
+              <div>
+                <div class="font-bold text-cyan-300">Fares Jackpot</div>
+                <div class="text-slate-300">Win the entire accumulated <strong>Commuter Fares Pool</strong>!</div>
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5 bg-[#0b131b] rounded-lg p-2.5 border border-orange-500/25">
+              <span class="text-xl leading-none">🛑</span>
+              <div>
+                <div class="font-bold text-orange-300">Inspector Audit</div>
+                <div class="text-slate-300">Pay <strong>10 per passenger</strong> on your busiest active station (min 50, max 250).</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-amber-500/30 flex justify-center">
+        <button onclick="closeModal('info-modal')" class="btn-roll px-8 py-2 rounded-lg font-hud text-sm sm:text-base tracking-widest text-white uppercase">
+          GOT IT &mdash; BACK TO GAME
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div id="gameover-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="brass-panel max-w-sm w-full p-6 text-center">
+      <div class="text-5xl mb-2">🏆</div>
+      <h2 class="font-title text-2xl gold-text tracking-widest mb-1">TRANSIT TYCOON</h2>
+      <p id="winner-text" class="text-base font-bold text-white mb-4">P1: Conductor Wins!</p>
+      <button onclick="restartGame()" class="btn-roll px-8 py-2.5 rounded-lg font-hud text-lg tracking-wider text-white uppercase">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <!-- ENHANCED GAME SETUP MODAL (SOLO / LOCAL 2-4 HUMAN / ONLINE GITHUB LOBBY) -->
+  <div id="setup-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
+    <div class="brass-panel w-full max-w-2xl p-4 sm:p-6 relative selectable-text max-h-[95dvh] overflow-y-auto">
+      <div class="flex flex-col items-center mb-3">
+        <div class="brass-panel px-8 py-1.5 rounded-lg mb-1.5 border-2 border-amber-300">
+          <h2 class="font-title text-xl sm:text-2xl gold-text tracking-widest uppercase">GAME SETUP</h2>
+        </div>
+        <p class="text-[10px] sm:text-xs tracking-[0.2em] text-amber-200/80 uppercase font-semibold">Ridership Edition &bull; Solo, Local 2–4P &amp; Online GitHub Lobby</p>
+      </div>
+
+      <!-- 3-Way Mode Selection -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+        <button id="mode-ai" onclick="setGameMode('solo')" class="border-2 border-cyan-400 bg-gradient-to-b from-[#1e4a5c] to-[#132f3b] rounded-lg p-2.5 flex items-center gap-2.5 text-left shadow-lg transition">
+          <span class="text-2xl shrink-0">🤖</span>
+          <div class="min-w-0">
+            <div id="mode-ai-title" class="font-hud text-sm text-white tracking-wide truncate">1 HUMAN vs AI</div>
+            <div id="mode-ai-sub" class="text-[10px] text-cyan-200 truncate">Solo vs 1–4 AI</div>
+          </div>
+        </button>
+
+        <button id="mode-coop" onclick="setGameMode('local')" class="border-2 border-amber-500/40 bg-[#1a2c3a] hover:bg-[#22394b] rounded-lg p-2.5 flex items-center gap-2.5 text-left transition">
+          <span class="text-2xl shrink-0">👥</span>
+          <div class="min-w-0">
+            <div id="mode-coop-title" class="font-hud text-sm text-amber-100 tracking-wide truncate">2–4 HUMANS</div>
+            <div id="mode-coop-sub" class="text-[10px] text-slate-300 truncate">Local Pass &amp; Play</div>
+          </div>
+        </button>
+
+        <button id="mode-online" onclick="setGameMode('online')" class="border-2 border-amber-500/40 bg-[#1a2c3a] hover:bg-[#22394b] rounded-lg p-2.5 flex items-center gap-2.5 text-left transition">
+          <span class="text-2xl shrink-0">🌐</span>
+          <div class="min-w-0">
+            <div id="mode-online-title" class="font-hud text-sm text-amber-100 tracking-wide truncate">ONLINE LOBBY</div>
+            <div id="mode-online-sub" class="text-[10px] text-slate-300 truncate">GitHub Multiplayer</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- LOCAL HUMAN COUNT PICKER (2–4 Players) -->
+      <div id="human-count-row" class="hidden flex-wrap items-center justify-between gap-2 bg-[#101c27] border border-cyan-500/40 rounded-lg px-3 py-2 mb-2.5">
+        <span class="font-hud text-xs tracking-widest text-cyan-200 uppercase">Human Players (Pass &amp; Play)</span>
+        <div class="flex flex-wrap gap-1.5" id="human-count-picker"></div>
+      </div>
+
+      <!-- ONLINE INTERACTIVE LOBBY & GITHUB WAITING PLAYER AREA -->
+      <div id="online-lobby-panel" class="hidden mb-3 bg-[#0c1620] border-2 border-emerald-500/50 rounded-xl p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/30 pb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 online-dot"></span>
+            <h3 class="font-hud text-sm sm:text-base text-emerald-300 tracking-wider uppercase">Online Waiting Player Area (GitHub)</h3>
+          </div>
+          <span id="online-status-pill" class="text-[10px] font-hud px-2 py-0.5 rounded bg-slate-800 text-amber-200 border border-amber-500/40">NOT CONNECTED</span>
+        </div>
+
+        <!-- Nickname & Icon Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="sm:col-span-2">
+            <label for="online-nickname" class="block text-[10px] font-hud tracking-widest text-amber-200 uppercase mb-1">Your nick_name</label>
+            <input id="online-nickname" type="text" maxlength="20" placeholder="e.g. MetroKing_UK"
+              oninput="OnlineLobby.nickname = this.value.trim()"
+              class="w-full bg-[#091118] border border-amber-500/50 rounded-lg px-3 py-1.5 text-sm text-white font-semibold outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label for="online-icon" class="block text-[10px] font-hud tracking-widest text-amber-200 uppercase mb-1">Your Token</label>
+            <select id="online-icon" onchange="OnlineLobby.icon = this.value"
+              class="w-full bg-[#091118] border border-amber-500/50 rounded-lg px-2 py-1.5 text-sm text-white outline-none focus:border-emerald-400">
+              <option value="🚇">🚇 Metro</option>
+              <option value="🚋">🚋 Tram</option>
+              <option value="🚆">🚆 Rail</option>
+              <option value="🚊">🚊 Light</option>
+              <option value="🚈">🚈 Express</option>
+              <option value="🚅">🚅 Bullet</option>
+              <option value="🚝">🚝 Monorail</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- GitHub Gist Sync Credentials -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="online-gist-id" class="block text-[10px] font-hud tracking-widest text-slate-300 uppercase mb-1">GitHub Gist Room ID</label>
+            <input id="online-gist-id" type="text" placeholder="Paste Room Gist ID (or Create New)"
+              class="w-full bg-[#091118] border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-cyan-200 outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label for="online-gh-token" class="block text-[10px] font-hud tracking-widest text-slate-300 uppercase mb-1">GitHub Token (gist scope, optional)</label>
+            <input id="online-gh-token" type="password" placeholder="ghp_... (leave blank for Local Sync)"
+              class="w-full bg-[#091118] border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-amber-200 outline-none focus:border-emerald-400" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="OnlineLobby.createRoom()" class="btn-brass px-3 py-1.5 rounded-lg font-hud text-xs tracking-wider uppercase">
+            ➕ CREATE ROOM
+          </button>
+          <button type="button" onclick="OnlineLobby.joinRoom()" class="btn-roll px-3 py-1.5 rounded-lg font-hud text-xs tracking-wider text-white uppercase">
+            🔗 JOIN WAITING ROOM
+          </button>
+          <button type="button" onclick="OnlineLobby.toggleReady()" id="btn-online-ready" class="brass-panel px-3 py-1.5 rounded-lg font-hud text-xs tracking-wider text-amber-100 uppercase">
+            ✓ TOGGLE READY
+          </button>
+          <button type="button" onclick="OnlineLobby.copyRoomId()" class="brass-panel px-3 py-1.5 rounded-lg font-hud text-xs tracking-wider text-cyan-200 uppercase">
+            📋 COPY ROOM ID
+          </button>
+          <button type="button" onclick="OnlineLobby.leaveRoom()" class="bg-rose-900/70 hover:bg-rose-800 border border-rose-500/60 px-3 py-1.5 rounded-lg font-hud text-xs tracking-wider text-rose-100 uppercase">
+            LEAVE
+          </button>
+        </div>
+
+        <!-- Waiting Players Area -->
+        <div class="bg-[#091118] border border-amber-500/35 rounded-lg p-2.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-hud text-[11px] tracking-widest text-amber-200 uppercase">Waiting Players (<span id="waiting-count">0</span> / 4)</span>
+            <span class="text-[10px] text-slate-400" id="online-sync-mode">Mode: GitHub Gist API / Browser Broadcast Fallback</span>
+          </div>
+          <div id="waiting-player-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 min-h-[54px]">
+            <div class="col-span-full text-center text-xs text-slate-400 italic py-3">Enter your nick_name and create or join a room to appear in the Waiting Player Area.</div>
+          </div>
+        </div>
+
+        <div id="online-feedback" class="text-[11px] text-center text-emerald-300 min-h-[16px]"></div>
+      </div>
+
+      <!-- AI Opponent Count Selector -->
+      <div id="ai-count-row" class="flex flex-wrap items-center justify-between gap-2 bg-[#101c27] border border-amber-500/35 rounded-lg px-3 py-2 mb-2.5">
+        <span class="font-hud text-xs tracking-widest text-amber-200 uppercase">AI Opponents</span>
+        <div class="flex flex-wrap gap-1.5" id="ai-count-picker"></div>
+      </div>
+
+      <!-- Difficulty Level (Starting Income) -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#101c27] border border-amber-500/35 rounded-lg px-3 py-2 mb-2.5">
+        <span class="font-hud text-xs tracking-widest text-amber-200 uppercase">Difficulty (Start Income)</span>
+        <div class="flex flex-wrap gap-1.5" id="difficulty-picker">
+          <button type="button" onclick="setDifficulty('easy')" data-diff="easy" class="diff-btn brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100">Easy (£2,500)</button>
+          <button type="button" onclick="setDifficulty('medium')" data-diff="medium" class="diff-btn btn-brass px-3 py-1 rounded font-hud text-xs">Medium (£1,800)</button>
+          <button type="button" onclick="setDifficulty('hard')" data-diff="hard" class="diff-btn brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100">Hard (£1,200)</button>
+        </div>
+      </div>
+
+      <!-- Round Limit Selection -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#101c27] border border-amber-500/35 rounded-lg px-3 py-2 mb-2.5">
+        <span class="font-hud text-xs tracking-widest text-amber-200 uppercase">Game Length (Rounds)</span>
+        <div class="flex flex-wrap gap-1.5" id="rounds-picker">
+          <button type="button" onclick="setRoundLimit(15)" data-rounds="15" class="rounds-btn brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100">15 Rounds</button>
+          <button type="button" onclick="setRoundLimit(30)" data-rounds="30" class="rounds-btn btn-brass px-3 py-1 rounded font-hud text-xs">30 Rounds</button>
+          <button type="button" onclick="setRoundLimit(0)" data-rounds="0" class="rounds-btn brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100">Unlimited</button>
+        </div>
+      </div>
+
+      <!-- Currency Selection -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#101c27] border border-amber-500/35 rounded-lg px-3 py-2 mb-3">
+        <span class="font-hud text-xs tracking-widest text-amber-200 uppercase">Currency</span>
+        <div class="flex gap-1.5" id="currency-picker">
+          <button type="button" onclick="setCurrency('GBP')" data-cur="GBP" class="cur-btn btn-brass px-3 py-1 rounded font-hud text-xs">£ Pounds</button>
+          <button type="button" onclick="setCurrency('EUR')" data-cur="EUR" class="cur-btn brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100">€ Euros</button>
+          <button type="button" onclick="setCurrency('USD')" data-cur="USD" class="cur-btn brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100">$ Dollars</button>
+        </div>
+      </div>
+
+      <!-- Player Roster with Name & Icon Pickers -->
+      <div id="setup-roster" class="space-y-2 mb-3"></div>
+
+      <!-- Customize Station Names (Collapsible) -->
+      <div class="mb-3 bg-[#101c27] border border-amber-500/35 rounded-lg overflow-hidden">
+        <button type="button" onclick="toggleStationEditor()" class="w-full px-3 py-2 flex items-center justify-between font-hud text-xs tracking-widest text-amber-200 uppercase hover:bg-white/5">
+          <span>🚉 Station Presets &amp; Custom Names</span>
+          <span id="station-editor-arrow">▼</span>
+        </button>
+        <div class="px-2.5 py-2 border-t border-amber-500/20 flex flex-wrap items-center gap-1.5 bg-[#0c1620]">
+          <span class="text-[10px] font-hud tracking-widest text-slate-400 uppercase mr-1">Preset:</span>
+          <button type="button" onclick="applyStationPreset('NYC')" data-preset="NYC" class="preset-btn btn-brass px-2.5 py-1 rounded font-hud text-[11px]">🗽 New York City</button>
+          <button type="button" onclick="applyStationPreset('LONDON')" data-preset="LONDON" class="preset-btn brass-panel px-2.5 py-1 rounded font-hud text-[11px] text-amber-100">🎡 London</button>
+          <button type="button" onclick="applyStationPreset('CUSTOM')" data-preset="CUSTOM" class="preset-btn brass-panel px-2.5 py-1 rounded font-hud text-[11px] text-amber-100">✏️ Custom</button>
+        </div>
+        <div id="station-editor-panel" class="hidden p-2.5 border-t border-amber-500/20 max-h-[200px] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+      </div>
+
+      <!-- Setup Footer Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-amber-500/30">
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="openModal('info-modal')" class="btn-brass px-3 py-1.5 rounded font-hud text-xs tracking-wider">RULES</button>
+          <button onclick="openSettingsModal()" class="btn-brass px-3 py-1.5 rounded font-hud text-xs tracking-wider">⚙️ SETTINGS</button>
+          <button id="btn-load-save" onclick="loadLastSave()" class="hidden border-2 border-emerald-400 bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100 px-3 py-1.5 rounded font-hud text-xs tracking-wider">
+            ▶ PLAY FROM LAST SAVE
+          </button>
+        </div>
+        <button id="btn-start-game" onclick="startGame()" class="btn-roll px-7 py-2 rounded-xl font-hud text-base sm:text-lg tracking-widest text-white uppercase">
+          START NEW GAME
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ONLINE IMAGE LOADER
+    // =========================================================================
+    const INLINE_FALLBACK_WELCOME = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">' +
+      '<defs><radialGradient id="g" cx="50%" cy="40%" r="70%"><stop offset="0%" stop-color="#1d3042"/><stop offset="100%" stop-color="#070d12"/></radialGradient></defs>' +
+      '<rect width="1280" height="720" fill="url(#g)"/>' +
+      '<rect x="36" y="36" width="1208" height="648" rx="18" fill="none" stroke="#c9973e" stroke-width="6"/>' +
+      '<text x="640" y="330" text-anchor="middle" fill="#f4d68c" font-family="Georgia,serif" font-size="92" font-weight="bold" letter-spacing="12">METROPOLY</text>' +
+      '<text x="640" y="395" text-anchor="middle" fill="#e5b95c" font-family="sans-serif" font-size="26" letter-spacing="6">THE UNDERGROUND TRANSIT BOARD GAME</text>' +
+      '</svg>'
+    );
+
+    const INLINE_FALLBACK_CENTER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">' +
+      '<rect width="800" height="800" fill="#141210"/>' +
+      '<rect x="24" y="24" width="752" height="752" rx="16" fill="none" stroke="#c9973e" stroke-width="4" stroke-opacity="0.6"/>' +
+      '<text x="400" y="385" text-anchor="middle" fill="#f4d68c" font-family="Georgia,serif" font-size="52" font-weight="bold" letter-spacing="6">METROPOLY</text>' +
+      '<text x="400" y="435" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="20" letter-spacing="4">TRANSIT HUB</text>' +
+      '</svg>'
+    );
+
+    const ONLINE_ASSETS = {
+      welcome: {
+        remote: [
+          'https://drive.google.com/uc?export=view&id=19tW6RQfi8u5uaz7uU9KdXshUDYzRPrnw',
+          'https://lh3.googleusercontent.com/d/19tW6RQfi8u5uaz7uU9KdXshUDYzRPrnw'
+        ],
+        fallback: INLINE_FALLBACK_WELCOME
+      },
+      center: {
+        remote: [
+          'https://drive.google.com/uc?export=view&id=1-JJKeIKkSc96Jmmw-1XwEKbbL6wKv-F0',
+          'https://lh3.googleusercontent.com/d/1-JJKeIKkSc96Jmmw-1XwEKbbL6wKv-F0'
+        ],
+        fallback: INLINE_FALLBACK_CENTER
+      },
+      centerStatic: {
+        remote: [
+          'https://drive.google.com/uc?export=view&id=1WiiBrerZQ3sfWFOxexrjhp65kxYuy09B',
+          'https://lh3.googleusercontent.com/d/1WiiBrerZQ3sfWFOxexrjhp65kxYuy09B'
+        ],
+        fallback: INLINE_FALLBACK_CENTER
+      }
+    };
+
+    function applyOnlineImage(imgEl, assetKey) {
+      if (!imgEl || !ONLINE_ASSETS[assetKey]) return;
+      const asset = ONLINE_ASSETS[assetKey];
+      const candidates = [...asset.remote, asset.fallback];
+      let idx = 0;
+      const tryNext = () => {
+        if (idx >= candidates.length) { imgEl.onerror = null; return; }
+        imgEl.src = candidates[idx++];
+      };
+      imgEl.onerror = tryNext;
+      tryNext();
+    }
+
+    function updateCenterImage() {
+      const centerImg = document.getElementById('center-station-img');
+      const iconEl = document.getElementById('anim-toggle-icon');
+      const labelEl = document.getElementById('anim-toggle-label');
+      const btn = document.getElementById('btn-toggle-anim');
+      const useAnimated = SetupConfig.centerAnim !== false;
+      applyOnlineImage(centerImg, useAnimated ? 'center' : 'centerStatic');
+      if (iconEl) iconEl.textContent = useAnimated ? '⏹' : '▶';
+      if (labelEl) labelEl.textContent = useAnimated ? 'STOP' : 'PLAY';
+      if (btn) btn.title = useAnimated ? 'Stop animated GIF & switch to static image' : 'Play animated center GIF';
+    }
+
+    function toggleCenterAnimation() {
+      SetupConfig.centerAnim = !SetupConfig.centerAnim;
+      updateCenterImage();
+      updateSettingsButtons();
+      saveGameToStorage(false);
+    }
+
+    function loadOnlineImages() {
+      applyOnlineImage(document.getElementById('welcome-img'), 'welcome');
+      updateCenterImage();
+    }
+
+    // =========================================================================
+    // WELCOME SCREEN AUTO-BOOT
+    // =========================================================================
+    let welcomeTimerInt = null;
+    let welcomeDismissed = false;
+
+    function startWelcomeAutoBoot() {
+      let remaining = 6;
+      const countdownEl = document.getElementById('welcome-countdown');
+      if (countdownEl) countdownEl.textContent = `Auto-starting in ${remaining}s`;
+      clearInterval(welcomeTimerInt);
+      welcomeTimerInt = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) dismissWelcomeScreen();
+        else if (countdownEl) countdownEl.textContent = `Auto-starting in ${remaining}s`;
+      }, 1000);
+    }
+
+    function dismissWelcomeScreen() {
+      if (welcomeDismissed) return;
+      welcomeDismissed = true;
+      clearInterval(welcomeTimerInt);
+      const ws = document.getElementById('welcome-screen');
+      if (ws) {
+        ws.classList.add('fade-out');
+        setTimeout(() => { ws.classList.add('hidden'); }, 650);
+      }
+      const setup = document.getElementById('setup-modal');
+      if (setup) setup.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // CONSTANTS & BOARD DATA
+    // =========================================================================
+    const SAVE_KEY = 'metropoly_ridership_save_v4';
+    const PREFS_KEY = 'metropoly_ridership_prefs_v4';
+
+    const UPGRADE_REVENUE_BONUS = [1.0, 1.15, 1.35, 1.65];
+    const SHARED_REVENUE_SPLIT = [
+      { owner: 0.65, visitor: 0.35 },
+      { owner: 0.75, visitor: 0.25 },
+      { owner: 0.80, visitor: 0.20 },
+      { owner: 0.90, visitor: 0.10 }
+    ];
+
+    const CURRENCIES = {
+      GBP: { symbol: '£', label: 'Pounds (£)' },
+      EUR: { symbol: '€', label: 'Euros (€)' },
+      USD: { symbol: '$', label: 'Dollars ($)' }
+    };
+
+    const DIFFICULTY_LEVELS = {
+      easy:   { label: 'EASY',   startCash: 2500 },
+      medium: { label: 'MEDIUM', startCash: 1800 },
+      hard:   { label: 'HARD',   startCash: 1200 }
+    };
+
+    const LEVEL_LABELS = ['Base Station', '1 Escalator', '2 Escalators', 'Express Hub'];
+    const TRANSIT_ICONS = ['🚋', '🚎', '🚆', '🚊', '🚉', '🚈', '🚇', '🚝', '🚅'];
+
+    const DEFAULT_BOARD_TILES = [
+      { id: 0,  name: 'TERMINUS BONUS',    short: 'TERMINUS\nBONUS',    type: 'bonus',   line: 'CORNER BONUS',   color: '#eab308', price: 0,   fare: 0,  riders: [0], desc: 'Collect 200 + 10 per upgraded level!' },
+      { id: 1,  name: 'BOWLING GREEN',     short: 'Bowling\nGreen',     type: 'station', line: 'BLUE LINE',      color: '#2563eb', price: 120, fare: 3,  riders: [4, 10, 18, 28] },
+      { id: 2,  name: 'WALL STREET',       short: 'Wall\nStreet',       type: 'station', line: 'BLUE LINE',      color: '#2563eb', price: 135, fare: 3,  riders: [4, 10, 18, 28] },
+      { id: 3,  name: 'BATTERY PARK',      short: 'Battery\nPark',      type: 'station', line: 'BLUE LINE',      color: '#2563eb', price: 150, fare: 4,  riders: [4, 10, 18, 28] },
+      { id: 4,  name: 'CITY HALL',         short: 'City Hall',          type: 'station', line: 'BLUE LINE',      color: '#2563eb', price: 165, fare: 4,  riders: [5, 11, 19, 29] },
+      { id: 5,  name: 'CHAMBERS ST',       short: 'Chambers\nSt',       type: 'station', line: 'BLUE LINE',      color: '#2563eb', price: 180, fare: 4,  riders: [5, 11, 19, 29] },
+      { id: 6,  name: 'FULTON ST',         short: 'Fulton St',          type: 'station', line: 'BLUE LINE',      color: '#2563eb', price: 195, fare: 5,  riders: [5, 11, 19, 30] },
+      { id: 7,  name: 'TRIBECA JUNCTION',  short: 'Tribeca\nJunction',  type: 'station', line: 'BLUE LINE',      color: '#2563eb', price: 210, fare: 5,  riders: [5, 12, 20, 30] },
+      { id: 8,  name: 'SIGNAL FAILURE',    short: 'SIGNAL\nFAILURE',    type: 'penalty', line: 'CORNER PENALTY', color: '#dc2626', price: 0,   fare: 0,  riders: [0], amount: 100, desc: 'Pay 100 to the Commuter Fares Pool.' },
+      { id: 9,  name: 'BROOKLYN BRIDGE',   short: 'Brooklyn\nBridge',   type: 'station', line: 'GREEN LINE',     color: '#16a34a', price: 230, fare: 5,  riders: [5, 12, 20, 30] },
+      { id: 10, name: 'CANAL STREET',      short: 'Canal\nStreet',      type: 'station', line: 'GREEN LINE',     color: '#16a34a', price: 245, fare: 5,  riders: [6, 12, 21, 31] },
+      { id: 11, name: 'CHINATOWN',         short: 'Chinatown',          type: 'station', line: 'GREEN LINE',     color: '#16a34a', price: 260, fare: 6,  riders: [6, 12, 21, 31] },
+      { id: 12, name: 'SOHO',              short: 'Soho',               type: 'station', line: 'GREEN LINE',     color: '#16a34a', price: 275, fare: 6,  riders: [6, 13, 22, 32] },
+      { id: 13, name: 'BOWERY',            short: 'Bowery',             type: 'station', line: 'GREEN LINE',     color: '#16a34a', price: 290, fare: 6,  riders: [6, 13, 22, 32] },
+      { id: 14, name: 'ASTOR PLACE',       short: 'Astor\nPlace',       type: 'station', line: 'GREEN LINE',     color: '#16a34a', price: 305, fare: 7,  riders: [6, 13, 22, 33] },
+      { id: 15, name: 'GREENWICH VILLAGE', short: 'Greenwich\nVillage', type: 'station', line: 'GREEN LINE',     color: '#16a34a', price: 320, fare: 7,  riders: [7, 14, 23, 34] },
+      { id: 16, name: 'FARES JACKPOT',     short: 'FARES\nJACKPOT',     type: 'jackpot', line: 'CORNER BONUS',   color: '#0284c7', price: 0,   fare: 0,  riders: [0], desc: 'Win the entire Commuter Fares Pool!' },
+      { id: 17, name: 'UNION SQUARE',      short: 'Union\nSquare',      type: 'station', line: 'RED LINE',       color: '#dc2626', price: 340, fare: 7,  riders: [7, 14, 24, 34] },
+      { id: 18, name: 'CHELSEA',           short: 'Chelsea',            type: 'station', line: 'RED LINE',       color: '#dc2626', price: 355, fare: 7,  riders: [7, 14, 24, 35] },
+      { id: 19, name: 'FLATIRON',          short: 'Flatiron',           type: 'station', line: 'RED LINE',       color: '#dc2626', price: 370, fare: 8,  riders: [7, 15, 25, 35] },
+      { id: 20, name: 'PENN STATION',      short: 'Penn\nStation',      type: 'station', line: 'RED LINE',       color: '#dc2626', price: 385, fare: 8,  riders: [8, 15, 25, 36] },
+      { id: 21, name: 'KOREA TOWN',        short: 'Korea\nTown',        type: 'station', line: 'RED LINE',       color: '#dc2626', price: 400, fare: 8,  riders: [8, 15, 26, 36] },
+      { id: 22, name: 'BRYANT PARK',       short: 'Bryant\nPark',       type: 'station', line: 'RED LINE',       color: '#dc2626', price: 415, fare: 9,  riders: [8, 16, 26, 37] },
+      { id: 23, name: 'GRAND CENTRAL',     short: 'Grand\nCentral',     type: 'station', line: 'RED LINE',       color: '#dc2626', price: 430, fare: 9,  riders: [8, 16, 27, 38] },
+      { id: 24, name: 'INSPECTOR AUDIT',   short: 'INSPECTOR\nAUDIT',   type: 'audit',   line: 'CORNER PENALTY', color: '#ea580c', price: 0,   fare: 0,  riders: [0], desc: 'Pay 10 per active passenger on top station.' },
+      { id: 25, name: 'HERALD SQUARE',     short: 'Herald\nSquare',     type: 'station', line: 'GOLD LINE',      color: '#d97706', price: 450, fare: 9,  riders: [8, 16, 27, 38] },
+      { id: 26, name: 'EMPIRE STATE',      short: 'Empire\nState',      type: 'station', line: 'GOLD LINE',      color: '#d97706', price: 465, fare: 10, riders: [9, 17, 28, 39] },
+      { id: 27, name: 'TIMES SQUARE',      short: 'Times\nSquare',      type: 'station', line: 'GOLD LINE',      color: '#d97706', price: 480, fare: 10, riders: [9, 17, 28, 40] },
+      { id: 28, name: 'ROCKEFELLER CTR',   short: 'Rockefeller\nCtr',   type: 'station', line: 'GOLD LINE',      color: '#d97706', price: 495, fare: 11, riders: [9, 18, 29, 41] },
+      { id: 29, name: 'HELLS KITCHEN',     short: 'Hells\nKitchen',     type: 'station', line: 'GOLD LINE',      color: '#d97706', price: 510, fare: 11, riders: [9, 18, 30, 42] },
+      { id: 30, name: 'COLUMBUS CIRCLE',   short: 'Columbus\nCircle',   type: 'station', line: 'GOLD LINE',      color: '#d97706', price: 530, fare: 12, riders: [10, 19, 31, 44] },
+      { id: 31, name: 'CENTRAL PARK',      short: 'Central\nPark',      type: 'station', line: 'GOLD LINE',      color: '#d97706', price: 560, fare: 12, riders: [10, 20, 32, 46] }
+    ];
+
+    let BOARD_TILES = DEFAULT_BOARD_TILES.map(t => ({ ...t, riders: [...t.riders] }));
+
+    const PLAYER_TEMPLATES = [
+      { defaultName: 'Conductor',  color: '#3b82f6', bg: '#1a3656', icon: '🚇', isHuman: true },
+      { defaultName: 'Commuter',   color: '#ef4444', bg: '#572026', icon: '🚋', isHuman: false },
+      { defaultName: 'Engineer',   color: '#eab308', bg: '#574516', icon: '🚆', isHuman: false },
+      { defaultName: 'Inspector',  color: '#22c55e', bg: '#19472b', icon: '🚈', isHuman: false },
+      { defaultName: 'Dispatcher', color: '#a855f7', bg: '#3b1f57', icon: '🚅', isHuman: false }
+    ];
+
+    const LINES = ['BLUE LINE', 'GREEN LINE', 'RED LINE', 'GOLD LINE'];
+
+    const STATION_PRESETS = {
+      NYC: {
+        1: 'Bowling Green', 2: 'Wall Street', 3: 'Battery Park', 4: 'City Hall', 5: 'Chambers St', 6: 'Fulton St', 7: 'Tribeca Junction',
+        9: 'Brooklyn Bridge', 10: 'Canal Street', 11: 'Chinatown', 12: 'Soho', 13: 'Bowery', 14: 'Astor Place', 15: 'Greenwich Village',
+        17: 'Union Square', 18: 'Chelsea', 19: 'Flatiron', 20: 'Penn Station', 21: 'Korea Town', 22: 'Bryant Park', 23: 'Grand Central',
+        25: 'Herald Square', 26: 'Empire State', 27: 'Times Square', 28: 'Rockefeller Ctr', 29: 'Hells Kitchen', 30: 'Columbus Circle', 31: 'Central Park'
+      },
+      LONDON: {
+        1: 'Old Kent Road', 2: 'Whitechapel', 3: 'The Angel', 4: 'Euston Road', 5: 'Pentonville', 6: 'Pall Mall', 7: 'Whitehall',
+        9: 'Bow Street', 10: 'Marlborough St', 11: 'Vine Street', 12: 'Strand', 13: 'Fleet Street', 14: 'Trafalgar Sq', 15: 'Leicester Sq',
+        17: 'Coventry St', 18: 'Piccadilly', 19: 'Regent Street', 20: 'Oxford Street', 21: 'Bond Street', 22: 'Baker Street', 23: 'Kings Cross',
+        25: 'Marylebone', 26: 'Fenchurch St', 27: 'Liverpool St', 28: 'Waterloo', 29: 'Victoria', 30: 'Park Lane', 31: 'Mayfair'
+      }
+    };
+
+    const SetupConfig = {
+      currency: 'GBP',
+      difficulty: 'medium',
+      roundLimit: 30,
+      humanCount: 2, // 2..4 when mode === 'local'
+      aiCount: 4,
+      autoSave: true,
+      centerAnim: true,
+      stationPreset: 'NYC',
+      playerNames: PLAYER_TEMPLATES.map(p => p.defaultName),
+      playerIcons: PLAYER_TEMPLATES.map(p => p.icon),
+      playerDiffs: ['medium', 'medium', 'medium', 'medium', 'medium'],
+      stationNames: {}
+    };
+
+    function cur() { return (CURRENCIES[SetupConfig.currency] || CURRENCIES.GBP).symbol; }
+    function fmtMoney(n) { return `${cur()}${Number(n).toLocaleString()}`; }
+
+    function formatShortName(name) {
+      const words = name.trim().split(/\s+/);
+      if (words.length <= 1) return name.trim();
+      if (words.length === 2) return words.join('\n');
+      const mid = Math.ceil(words.length / 2);
+      return `${words.slice(0, mid).join(' ')}\n${words.slice(mid).join(' ')}`;
+    }
+
+    function applyCustomStationNames() {
+      BOARD_TILES = DEFAULT_BOARD_TILES.map(t => {
+        const custom = SetupConfig.stationNames[t.id];
+        if (custom && custom.trim()) {
+          return { ...t, riders: [...t.riders], name: custom.trim().toUpperCase(), short: formatShortName(custom) };
+        }
+        return { ...t, riders: [...t.riders] };
+      });
+    }
+
+    // =========================================================================
+    // ONLINE LOBBY & GITHUB GIST MULTIPLAYER ENGINE
+    // =========================================================================
+    const OnlineLobby = {
+      active: false,
+      nickname: '',
+      icon: '🚇',
+      playerId: 'p_' + Math.random().toString(36).slice(2, 10),
+      roomId: '',
+      token: '',
+      useGitHub: false,
+      isHost: false,
+      ready: false,
+      players: [], // [{ id, nick_name, icon, ready, isHost, joinedAt }]
+      pollInt: null,
+      bc: null,
+      lastStateVersion: 0,
+
+      setFeedback(msg, isError = false) {
+        const el = document.getElementById('online-feedback');
+        if (!el) return;
+        el.className = `text-[11px] text-center min-h-[16px] font-semibold ${isError ? 'text-rose-300' : 'text-emerald-300'}`;
+        el.textContent = msg;
+      },
+
+      updateStatusUI() {
+        const pill = document.getElementById('online-status-pill');
+        const countEl = document.getElementById('waiting-count');
+        const listEl = document.getElementById('waiting-player-list');
+        const modeEl = document.getElementById('online-sync-mode');
+        const hudBadge = document.getElementById('hud-online-badge');
+        const hudText = document.getElementById('hud-online-text');
+
+        if (pill) {
+          if (!this.roomId) {
+            pill.textContent = 'NOT CONNECTED';
+            pill.className = 'text-[10px] font-hud px-2 py-0.5 rounded bg-slate-800 text-amber-200 border border-amber-500/40';
+          } else {
+            pill.textContent = `ROOM: ${this.roomId.slice(0, 8)}… (${this.useGitHub ? 'GITHUB' : 'LOCAL SYNC'})`;
+            pill.className = 'text-[10px] font-hud px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-400/60';
+          }
+        }
+        if (modeEl) {
+          modeEl.textContent = this.useGitHub
+            ? 'Synced via GitHub Gist API (Cross-device)'
+            : 'Synced via BroadcastChannel (Same-browser tabs)';
+        }
+        if (hudBadge && hudText) {
+          if (this.active && this.roomId) {
+            hudBadge.classList.remove('hidden');
+            hudBadge.classList.add('flex');
+            hudText.textContent = `${this.nickname || 'PLAYER'} • ${this.useGitHub ? 'GH' : 'SYNC'}`;
+          } else {
+            hudBadge.classList.add('hidden');
+            hudBadge.classList.remove('flex');
+          }
+        }
+        if (countEl) countEl.textContent = String(this.players.length);
+        if (!listEl) return;
+
+        if (!this.players.length) {
+          listEl.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 italic py-3">Enter your nick_name and create or join a room to appear in the Waiting Player Area.</div>`;
+          return;
+        }
+        listEl.innerHTML = this.players.map((pl, idx) => {
+          const tpl = PLAYER_TEMPLATES[idx % PLAYER_TEMPLATES.length];
+          const isMe = pl.id === this.playerId;
+          return `
+            <div class="flex items-center justify-between gap-2 bg-[#101c27] border rounded-lg px-2.5 py-1.5" style="border-color:${isMe ? '#4ade80' : tpl.color}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-lg leading-none">${pl.icon || tpl.icon}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${pl.nick_name}${isMe ? ' (You)' : ''}</div>
+                  <div class="text-[9px] text-slate-400">${pl.isHost ? '★ HOST' : 'PLAYER ' + (idx + 1)}</div>
+                </div>
+              </div>
+              <span class="text-[9.5px] font-hud px-1.5 py-0.5 rounded uppercase ${pl.ready ? 'bg-emerald-900/90 text-emerald-200 border border-emerald-400/50' : 'bg-amber-950/90 text-amber-200 border border-amber-500/40'}">
+                ${pl.ready ? 'READY' : 'WAITING'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      },
+
+      ensureNick() {
+        const input = document.getElementById('online-nickname');
+        const val = (input ? input.value : this.nickname).trim();
+        if (!val) {
+          this.setFeedback('Please enter your nick_name first!', true);
+          if (input) input.focus();
+          return false;
+        }
+        this.nickname = val;
+        this.icon = document.getElementById('online-icon')?.value || this.icon;
+        this.token = (document.getElementById('online-gh-token')?.value || '').trim();
+        return true;
+      },
+
+      getLocalRoomKey(id) { return `metropoly_room_${id}`; },
+
+      async fetchRoomData(roomId) {
+        if (this.useGitHub && roomId) {
+          const headers = { 'Accept': 'application/vnd.github+json' };
+          if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
+          const res = await fetch(`https://api.github.com/gists/${roomId}`, { headers });
+          if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+          const gist = await res.json();
+          const file = gist.files && gist.files['metropoly_room.json'];
+          if (!file || !file.content) throw new Error('Room file missing in Gist');
+          return JSON.parse(file.content);
+        } else {
+          const raw = localStorage.getItem(this.getLocalRoomKey(roomId));
+          return raw ? JSON.parse(raw) : null;
+        }
+      },
+
+      async writeRoomData(roomData) {
+        if (this.useGitHub && this.roomId) {
+          const headers = {
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          };
+          if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
+          const res = await fetch(`https://api.github.com/gists/${this.roomId}`, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify({
+              files: { 'metropoly_room.json': { content: JSON.stringify(roomData, null, 2) } }
+            })
+          });
+          if (!res.ok) throw new Error(`GitHub PATCH ${res.status}`);
+        } else {
+          localStorage.setItem(this.getLocalRoomKey(this.roomId), JSON.stringify(roomData));
+          if (this.bc) this.bc.postMessage({ type: 'room_update', roomId: this.roomId, data: roomData });
+        }
+      },
+
+      setupBroadcast() {
+        try {
+          if (this.bc) this.bc.close();
+          if (typeof BroadcastChannel !== 'undefined') {
+            this.bc = new BroadcastChannel('metropoly_online_lobby');
+            this.bc.onmessage = (e) => {
+              if (e.data && e.data.roomId === this.roomId && e.data.data) {
+                this.applyRoomData(e.data.data);
+              }
+            };
+          }
+        } catch (e) {}
+      },
+
+      async createRoom() {
+        if (!this.ensureNick()) return;
+        this.players = [{
+          id: this.playerId,
+          nick_name: this.nickname,
+          icon: this.icon,
+          ready: true,
+          isHost: true,
+          joinedAt: Date.now()
+        }];
+        this.ready = true;
+        this.isHost = true;
+        this.active = true;
+        this.lastStateVersion = 0;
+
+        const roomData = {
+          roomStatus: 'waiting',
+          version: 1,
+          updatedAt: Date.now(),
+          hostId: this.playerId,
+          players: this.players,
+          gameState: null
+        };
+
+        if (this.token) {
+          this.setFeedback('Creating GitHub Gist room…');
+          try {
+            const res = await fetch('https://api.github.com/gists', {
+              method: 'POST',
+              headers: {
+                'Accept': 'application/vnd.github+json',
+                'Authorization': `Bearer ${this.token}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                description: `METROPOLY Online Room by ${this.nickname}`,
+                public: true,
+                files: { 'metropoly_room.json': { content: JSON.stringify(roomData, null, 2) } }
+              })
+            });
+            if (!res.ok) throw new Error(`GitHub ${res.status}`);
+            const gist = await res.json();
+            this.roomId = gist.id;
+            this.useGitHub = true;
+            document.getElementById('online-gist-id').value = gist.id;
+            this.setFeedback(`GitHub Room Created! Share ID: ${gist.id}`);
+          } catch (err) {
+            this.useGitHub = false;
+            this.roomId = 'HUB-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+            document.getElementById('online-gist-id').value = this.roomId;
+            this.setupBroadcast();
+            await this.writeRoomData(roomData);
+            this.setFeedback(`GitHub error (${err.message}). Created Local Sync Room ${this.roomId}.`);
+          }
+        } else {
+          this.useGitHub = false;
+          this.roomId = 'HUB-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+          document.getElementById('online-gist-id').value = this.roomId;
+          this.setupBroadcast();
+          await this.writeRoomData(roomData);
+          this.setFeedback(`Waiting Room ${this.roomId} created! Open another tab & Join to test live.`);
+        }
+
+        this.startPolling();
+        this.updateStatusUI();
+      },
+
+      async joinRoom() {
+        if (!this.ensureNick()) return;
+        const idInput = (document.getElementById('online-gist-id')?.value || '').trim();
+        if (!idInput) {
+          this.setFeedback('Please enter a Room / GitHub Gist ID to join.', true);
+          return;
+        }
+        this.roomId = idInput;
+        this.useGitHub = !idInput.startsWith('HUB-');
+        this.isHost = false;
+        this.ready = false;
+        this.active = true;
+        this.setupBroadcast();
+        this.setFeedback(`Joining room ${idInput}…`);
+
+        try {
+          const data = await this.fetchRoomData(idInput);
+          if (!data || !Array.isArray(data.players)) {
+            this.setFeedback('Room not found. Check the Room ID or Create a new room.', true);
+            return;
+          }
+          const existing = data.players.find(p => p.id === this.playerId);
+          if (!existing) {
+            if (data.players.length >= 4) {
+              this.setFeedback('Room is full (max 4 online players).', true);
+              return;
+            }
+            data.players.push({
+              id: this.playerId,
+              nick_name: this.nickname,
+              icon: this.icon,
+              ready: false,
+              isHost: false,
+              joinedAt: Date.now()
+            });
+          } else {
+            existing.nick_name = this.nickname;
+            existing.icon = this.icon;
+          }
+          data.version = (data.version || 0) + 1;
+          data.updatedAt = Date.now();
+          this.players = data.players;
+          await this.writeRoomData(data);
+          this.setFeedback(`Joined ${idInput}! Waiting for host to start…`);
+          this.startPolling();
+          this.updateStatusUI();
+        } catch (err) {
+          this.setFeedback(`Could not join room: ${err.message}`, true);
+        }
+      },
+
+      async toggleReady() {
+        if (!this.roomId) { this.setFeedback('Create or join a room first.', true); return; }
+        this.ready = !this.ready;
+        try {
+          const data = await this.fetchRoomData(this.roomId);
+          if (!data) return;
+          const me = data.players.find(p => p.id === this.playerId);
+          if (me) me.ready = this.ready;
+          data.version = (data.version || 0) + 1;
+          this.players = data.players;
+          await this.writeRoomData(data);
+          this.updateStatusUI();
+        } catch (e) {}
+      },
+
+      copyRoomId() {
+        if (!this.roomId) { this.setFeedback('No room ID to copy yet.', true); return; }
+        const ta = document.createElement('textarea');
+        ta.value = this.roomId;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); this.setFeedback(`Copied Room ID: ${this.roomId}`); } catch (e) {}
+        document.body.removeChild(ta);
+      },
+
+      leaveRoom() {
+        clearInterval(this.pollInt);
+        this.pollInt = null;
+        if (this.bc) { this.bc.close(); this.bc = null; }
+        this.roomId = '';
+        this.players = [];
+        this.active = false;
+        this.isHost = false;
+        this.ready = false;
+        this.updateStatusUI();
+        this.setFeedback('Left waiting room.');
+      },
+
+      startPolling() {
+        clearInterval(this.pollInt);
+        const ms = this.useGitHub ? 4500 : 1200;
+        this.pollInt = setInterval(async () => {
+          if (!this.roomId) return;
+          try {
+            const data = await this.fetchRoomData(this.roomId);
+            if (data) this.applyRoomData(data);
+          } catch (e) {}
+        }, ms);
+      },
+
+      applyRoomData(data) {
+        if (!data || !Array.isArray(data.players)) return;
+        this.players = data.players;
+        this.updateStatusUI();
+
+        if (data.roomStatus === 'playing' && data.gameState && (data.version || 0) > this.lastStateVersion) {
+          this.lastStateVersion = data.version || 0;
+          if (!State.gameStarted) {
+            applyOnlineGameState(data.gameState, true);
+          } else {
+            applyOnlineGameState(data.gameState, false);
+          }
+        }
+      },
+
+      async pushGameState() {
+        if (!this.active || !this.roomId || !State.gameStarted) return;
+        if (this.useGitHub && !this.token) return;
+        try {
+          const data = {
+            roomStatus: 'playing',
+            version: this.lastStateVersion + 1,
+            updatedAt: Date.now(),
+            hostId: this.isHost ? this.playerId : (this.players[0]?.id || this.playerId),
+            players: this.players,
+            gameState: buildSavePayload()
+          };
+          this.lastStateVersion = data.version;
+          await this.writeRoomData(data);
+        } catch (e) {}
+      }
+    };
+
+    function applyOnlineGameState(data, isInitial) {
+      if (!data || !Array.isArray(data.players)) return;
+      State.players = data.players;
+      State.tileState = data.tileState;
+      State.currentPlayerIdx = data.currentPlayerIdx || 0;
+      State.round = data.round || 1;
+      State.faresPool = data.faresPool !== undefined ? data.faresPool : 400;
+      State.selectedTileIdx = data.selectedTileIdx !== undefined ? data.selectedTileIdx : 1;
+      State.hasRolled = !!data.hasRolled;
+      State.currentRoundStatement = Array.isArray(data.currentRoundStatement) ? data.currentRoundStatement : [];
+      State.previousRoundStatement = Array.isArray(data.previousRoundStatement) ? data.previousRoundStatement : [];
+      if (isInitial) {
+        SetupConfig.currency = CURRENCIES[data.currency] ? data.currency : SetupConfig.currency;
+        SetupConfig.difficulty = DIFFICULTY_LEVELS[data.difficulty] ? data.difficulty : SetupConfig.difficulty;
+        SetupConfig.roundLimit = data.roundLimit !== undefined ? Number(data.roundLimit) : SetupConfig.roundLimit;
+        applyCustomStationNames();
+        buildBoardDOM();
+        State.gameStarted = true;
+        State.gameMode = 'online';
+        document.getElementById('setup-modal').classList.add('hidden');
+        document.getElementById('gameover-modal').classList.add('hidden');
+        startTurnTimer();
+        logEvent(`🌐 Online match started! Room: ${OnlineLobby.roomId}`, 'text-emerald-300 font-semibold');
+      }
+      updateUI();
+    }
+
+    // =========================================================================
+    // TRANSIT CARDS
+    // =========================================================================
+    const TRANSIT_CARDS = [
+      {
+        icon: '⚡', title: 'Express Surge',
+        val: () => `+${fmtMoney(150)}`,
+        desc: 'Peak-hour ridership surge! Collect a bonus payout.',
+        apply(p) {
+          p.cash += 150;
+          recordTransaction(p.name, 'Card: Express Surge', 150);
+          AudioEngine.go();
+          logEvent(`Card: ${p.name} collected ${fmtMoney(150)} (Express Surge).`, 'text-emerald-300');
+          showToast(`Express Surge! +${fmtMoney(150)}`, '#4ade80');
+        }
+      },
+      {
+        icon: '🛠️', title: 'Track Repairs',
+        val: () => `-${fmtMoney(75)}`,
+        desc: 'Emergency signal & rail maintenance charged to pool.',
+        apply(p, pIdx) {
+          p.cash -= 75; State.faresPool += 75;
+          recordTransaction(p.name, 'Card: Track Repairs', -75);
+          AudioEngine.pay();
+          logEvent(`Card: ${p.name} paid ${fmtMoney(75)} to Pool (Track Repairs).`, 'text-rose-300');
+          showToast(`Track Repairs: -${fmtMoney(75)}`, '#f87171');
+          checkBankruptcy(p, pIdx);
+        }
+      },
+      {
+        icon: '🎉', title: 'Commuter Boom',
+        val: () => `+${fmtMoney(50)}/ea`,
+        desc: 'Every rival operator pays you a transfer dividend.',
+        apply(p, pIdx) {
+          let total = 0;
+          State.players.forEach((other, idx) => {
+            if (idx !== pIdx && !other.bankrupt) {
+              other.cash -= 50; total += 50;
+              recordTransaction(other.name, `Card: Boom to ${p.name}`, -50);
+              checkBankruptcy(other, idx);
+            }
+          });
+          p.cash += total;
+          recordTransaction(p.name, 'Card: Commuter Boom', total);
+          AudioEngine.buy();
+          logEvent(`Card: ${p.name} collected ${fmtMoney(total)} (Commuter Boom).`, 'text-cyan-300');
+          showToast(`Commuter Boom! +${fmtMoney(total)}`, '#38bdf8');
+        }
+      }
+    ];
+
+    // =========================================================================
+    // AUDIO ENGINE
+    // =========================================================================
+    const AudioEngine = (() => {
+      let enabled = true;
+      let ctx = null;
+      function tone(f, type = 'sine', d = 0.1, g = 0.06, delay = 0) {
+        if (!enabled) return;
+        try {
+          if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+          if (ctx.state === 'suspended') ctx.resume();
+          const o = ctx.createOscillator(), gn = ctx.createGain();
+          o.type = type; o.frequency.setValueAtTime(f, ctx.currentTime + delay);
+          gn.gain.setValueAtTime(g, ctx.currentTime + delay);
+          gn.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + d);
+          o.connect(gn); gn.connect(ctx.destination);
+          o.start(ctx.currentTime + delay); o.stop(ctx.currentTime + delay + d);
+        } catch (e) {}
+      }
+      return {
+        isEnabled: () => enabled,
+        setEnabled: (v) => { enabled = !!v; },
+        toggle: () => { enabled = !enabled; return enabled; },
+        dice: () => { for (let i = 0; i < 4; i++) tone(250 + Math.random() * 240, 'triangle', 0.05, 0.06, i * 0.065); },
+        step: () => tone(400, 'sine', 0.045, 0.035),
+        buy: () => { tone(523, 'triangle', 0.09, 0.07); tone(659, 'triangle', 0.11, 0.07, 0.07); tone(784, 'triangle', 0.16, 0.08, 0.14); },
+        pay: () => { tone(290, 'sawtooth', 0.1, 0.05); tone(210, 'sawtooth', 0.16, 0.05, 0.08); },
+        go: () => { tone(587, 'triangle', 0.1, 0.07); tone(880, 'triangle', 0.22, 0.08, 0.09); }
+      };
+    })();
+
+    // =========================================================================
+    // GAME STATE
+    // =========================================================================
+    const State = {
+      gameMode: 'solo', // 'solo' | 'local' | 'online'
+      gameStarted: false,
+      players: [],
+      tileState: [],
+      currentPlayerIdx: 0,
+      round: 1,
+      faresPool: 400,
+      selectedTileIdx: 1,
+      timerSeconds: 45,
+      timerInt: null,
+      rollInt: null,
+      moveInt: null,
+      aiTimeouts: [],
+      isRolling: false,
+      isMoving: false,
+      isPaused: false,
+      wasPausedBeforeBank: false,
+      hasRolled: false,
+      buyout: {
+        eligible: false,
+        tileIdx: null,
+        ownerIdx: null,
+        chancesLeft: 0,
+        dealType: 'cash',
+        selectedPropertyId: null,
+        pendingOffer: null
+      },
+      currentRoundStatement: [],
+      previousRoundStatement: [],
+      statementTab: 'current',
+      lastCard: { icon: '⚡', title: 'Express Surge', val: '+£150', desc: 'Peak-hour ridership surge! Collect a bonus payout.' }
+    };
+
+    function resetBuyoutState() {
+      State.buyout = {
+        eligible: false,
+        tileIdx: null,
+        ownerIdx: null,
+        chancesLeft: 0,
+        dealType: 'cash',
+        selectedPropertyId: null,
+        pendingOffer: null
+      };
+    }
+
+    function recordTransaction(playerName, description, amount) {
+      State.currentRoundStatement.push({
+        round: State.round,
+        player: playerName,
+        desc: description,
+        amount
+      });
+    }
+
+    function clearScheduledAI() {
+      State.aiTimeouts.forEach(id => clearTimeout(id));
+      State.aiTimeouts = [];
+    }
+
+    function scheduleAI(fn, ms) {
+      const id = setTimeout(() => {
+        if (!State.gameStarted || State.isPaused) return;
+        fn();
+      }, ms);
+      State.aiTimeouts.push(id);
+    }
+
+    function isAnyOverlayOpen() {
+      return !State.gameStarted ||
+        State.isPaused ||
+        !document.getElementById('welcome-screen').classList.contains('hidden') ||
+        !document.getElementById('setup-modal').classList.contains('hidden') ||
+        !document.getElementById('settings-modal').classList.contains('hidden') ||
+        !document.getElementById('info-modal').classList.contains('hidden') ||
+        !document.getElementById('bank-modal').classList.contains('hidden') ||
+        !document.getElementById('portfolio-modal').classList.contains('hidden') ||
+        !document.getElementById('buyout-modal').classList.contains('hidden') ||
+        !document.getElementById('card-modal').classList.contains('hidden') ||
+        !document.getElementById('gameover-modal').classList.contains('hidden');
+    }
+
+    // =========================================================================
+    // END TURN OVERRIDE
+    // =========================================================================
+    function forceEndTurnOverride() {
+      if (!State.gameStarted) {
+        showToast('Game has not started yet!', '#f87171');
+        return;
+      }
+      clearInterval(State.rollInt);
+      clearInterval(State.moveInt);
+      State.rollInt = null;
+      State.moveInt = null;
+      clearScheduledAI();
+
+      const d1 = document.getElementById('die-1');
+      const d2 = document.getElementById('die-2');
+      if (d1) d1.classList.remove('dice-rolling');
+      if (d2) d2.classList.remove('dice-rolling');
+
+      State.isRolling = false;
+      State.isMoving = false;
+      State.isPaused = false;
+      const pauseBtn = document.getElementById('btn-pause');
+      if (pauseBtn) pauseBtn.textContent = 'PAUSE';
+
+      closeModal('buyout-modal');
+      closeModal('card-modal');
+      resetBuyoutState();
+
+      const prevPlayer = State.players[State.currentPlayerIdx];
+      logEvent(`⚡ OVERRIDE: Force-ended ${prevPlayer ? prevPlayer.name + "'s" : 'current'} turn.`, 'text-rose-300 font-semibold');
+      showToast('⚡ Turn Overridden → Next Player', '#fda4af');
+
+      onEndTurn();
+      startTurnTimer();
+    }
+
+    // =========================================================================
+    // STATION BUYOUT SYSTEM
+    // =========================================================================
+    function getStationEstimatedValue(tileIdx) {
+      const tile = BOARD_TILES[tileIdx];
+      const st = State.tileState[tileIdx];
+      if (!tile || tile.type !== 'station') return 0;
+      const base = st.mortgaged ? tile.price * 0.5 : tile.price;
+      const upgrades = st.level * Math.round(tile.price * 0.5);
+      return base + upgrades;
+    }
+
+    function openBuyoutModal() {
+      const b = State.buyout;
+      const pIdx = State.currentPlayerIdx;
+      const p = State.players[pIdx];
+      if (!b.eligible || b.chancesLeft <= 0 || b.tileIdx === null || b.ownerIdx === null) return;
+      if (!p || !p.isHuman || p.bankrupt) return;
+
+      const tile = BOARD_TILES[b.tileIdx];
+      const st = State.tileState[b.tileIdx];
+      const owner = State.players[b.ownerIdx];
+      if (!tile || !owner || st.owner !== b.ownerIdx) {
+        resetBuyoutState(); updateUI(); return;
+      }
+
+      document.getElementById('buyout-composer').classList.remove('hidden');
+      document.getElementById('buyout-owner-response').classList.add('hidden');
+      document.getElementById('buyout-subtitle').textContent = `Negotiate with ${owner.name} to take over ${tile.name}`;
+      document.getElementById('buyout-cur-sym').textContent = cur();
+      document.getElementById('buyout-buyer-cash').textContent = fmtMoney(p.cash);
+      document.getElementById('buyout-feedback').textContent = '';
+
+      const cashInput = document.getElementById('buyout-cash-input');
+      if (!cashInput.value || Number(cashInput.value) === 0) {
+        cashInput.value = Math.round(getStationEstimatedValue(b.tileIdx) * 1.25);
+      }
+
+      renderBuyoutChances();
+      renderBuyoutTargetInfo(tile, st, owner);
+      setBuyoutDealType(b.dealType || 'cash');
+      openModal('buyout-modal');
+    }
+
+    function renderBuyoutChances() {
+      const el = document.getElementById('buyout-chances-dots');
+      const left = State.buyout.chancesLeft;
+      const icons = [];
+      for (let i = 0; i < 3; i++) icons.push(i < left ? '🟡' : '⚫');
+      el.textContent = `${icons.join(' ')}  (${left} / 3)`;
+    }
+
+    function renderBuyoutTargetInfo(tile, st, owner) {
+      const val = getStationEstimatedValue(tile.id);
+      document.getElementById('buyout-target-info').innerHTML = `
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="font-hud text-base text-white tracking-wide">${tile.name}</span>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded text-white" style="background:${tile.color}">${tile.line.replace(' LINE','')}</span>
+          </div>
+          <div class="text-[11px] text-slate-300 mt-0.5">Owner: <strong class="text-amber-200">${owner.icon} ${owner.name}</strong> &bull; Lv ${st.level}/3 ${st.mortgaged ? '• MORTGAGED' : ''}</div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-[9px] font-hud text-slate-400 uppercase">Est. Value</div>
+          <div class="font-bold text-emerald-300 text-sm">${fmtMoney(val)}</div>
+        </div>
+      `;
+    }
+
+    function setBuyoutDealType(type) {
+      State.buyout.dealType = type;
+      const cashBtn = document.getElementById('buyout-type-cash');
+      const comboBtn = document.getElementById('buyout-type-combo');
+      const propSec = document.getElementById('buyout-property-section');
+      if (type === 'cash') {
+        cashBtn.className = 'btn-brass py-1.5 rounded font-hud text-xs tracking-wider uppercase';
+        comboBtn.className = 'brass-panel py-1.5 rounded font-hud text-xs tracking-wider uppercase text-amber-100';
+        propSec.classList.add('hidden');
+        State.buyout.selectedPropertyId = null;
+      } else {
+        comboBtn.className = 'btn-brass py-1.5 rounded font-hud text-xs tracking-wider uppercase';
+        cashBtn.className = 'brass-panel py-1.5 rounded font-hud text-xs tracking-wider uppercase text-amber-100';
+        propSec.classList.remove('hidden');
+        renderBuyoutPropertyList();
+      }
+    }
+
+    function setBuyoutCashPreset(mult) {
+      const val = Math.round(getStationEstimatedValue(State.buyout.tileIdx) * mult);
+      document.getElementById('buyout-cash-input').value = Math.max(0, val);
+    }
+
+    function renderBuyoutPropertyList() {
+      const pIdx = State.currentPlayerIdx;
+      const list = document.getElementById('buyout-property-list');
+      const owned = BOARD_TILES.filter(t => t.type === 'station' && State.tileState[t.id].owner === pIdx);
+      if (!owned.length) {
+        list.innerHTML = `<div class="text-center text-[11px] text-slate-400 italic py-3 bg-[#0b131b] rounded border border-slate-700">You don't own any stations to trade.</div>`;
+        State.buyout.selectedPropertyId = null;
+        return;
+      }
+      if (State.buyout.selectedPropertyId === null || !owned.some(t => t.id === State.buyout.selectedPropertyId)) {
+        State.buyout.selectedPropertyId = owned[0].id;
+      }
+      list.innerHTML = owned.map(t => {
+        const st = State.tileState[t.id];
+        const est = getStationEstimatedValue(t.id);
+        const sel = State.buyout.selectedPropertyId === t.id;
+        return `
+          <button type="button" onclick="selectBuyoutProperty(${t.id})"
+            class="w-full flex items-center justify-between px-2.5 py-1.5 rounded border text-left transition ${sel ? 'bg-amber-500/20 border-amber-300' : 'bg-[#0b131b] border-slate-700 hover:border-amber-500/50'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${t.color}"></span>
+              <span class="text-xs font-semibold text-white truncate">${t.name}</span>
+              <span class="text-[10px] text-slate-400">Lv ${st.level}</span>
+            </div>
+            <span class="text-[11px] font-bold text-emerald-300 shrink-0">${fmtMoney(est)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectBuyoutProperty(tileId) {
+      State.buyout.selectedPropertyId = tileId;
+      renderBuyoutPropertyList();
+    }
+
+    function submitBuyoutOffer() {
+      const b = State.buyout;
+      const pIdx = State.currentPlayerIdx;
+      const buyer = State.players[pIdx];
+      const owner = State.players[b.ownerIdx];
+      const tile = BOARD_TILES[b.tileIdx];
+      const feedback = document.getElementById('buyout-feedback');
+      if (!b.eligible || b.chancesLeft <= 0 || !buyer || !owner || !tile) return;
+
+      const cashOffer = Math.floor(Number(document.getElementById('buyout-cash-input').value) || 0);
+      if (cashOffer < 0 || cashOffer > buyer.cash) {
+        feedback.className = 'text-center text-xs min-h-[18px] font-semibold text-rose-300';
+        feedback.textContent = cashOffer < 0 ? 'Offer cash cannot be negative.' : `Insufficient funds! You only have ${fmtMoney(buyer.cash)}.`;
+        return;
+      }
+
+      let tradePropId = null;
+      if (b.dealType === 'combo') {
+        if (b.selectedPropertyId === null) {
+          feedback.className = 'text-center text-xs min-h-[18px] font-semibold text-rose-300';
+          feedback.textContent = 'Select one of your stations to include in the deal.';
+          return;
+        }
+        tradePropId = b.selectedPropertyId;
+      }
+      if (cashOffer === 0 && tradePropId === null) {
+        feedback.className = 'text-center text-xs min-h-[18px] font-semibold text-rose-300';
+        feedback.textContent = 'Offer must include cash or a station trade.';
+        return;
+      }
+
+      b.chancesLeft = Math.max(0, b.chancesLeft - 1);
+      renderBuyoutChances();
+
+      const offer = { buyerIdx: pIdx, ownerIdx: b.ownerIdx, tileIdx: b.tileIdx, cash: cashOffer, tradePropId };
+      const tradeTile = tradePropId !== null ? BOARD_TILES[tradePropId] : null;
+      const offerSummary = tradeTile ? `${fmtMoney(cashOffer)} + ${tradeTile.name}` : fmtMoney(cashOffer);
+
+      logEvent(`${buyer.name} offered ${offerSummary} to buy out ${tile.name} (${b.chancesLeft} left).`, 'text-amber-200');
+
+      if (owner.isHuman) {
+        b.pendingOffer = offer;
+        document.getElementById('buyout-composer').classList.add('hidden');
+        document.getElementById('buyout-owner-response').classList.remove('hidden');
+        document.getElementById('buyout-response-text').innerHTML =
+          `${owner.icon} <strong>${owner.name}</strong>, ${buyer.icon} <strong>${buyer.name}</strong> offers <span class="text-emerald-300">${offerSummary}</span> for <strong>${tile.name}</strong>.`;
+        return;
+      }
+
+      const targetVal = getStationEstimatedValue(b.tileIdx);
+      const isMono = hasLineMonopoly(b.ownerIdx, tile.line);
+      const mult = (owner.aiDiff === 'hard' ? 1.45 : owner.aiDiff === 'medium' ? 1.25 : 1.1) + (isMono ? 0.45 : 0);
+      const tradeVal = tradePropId !== null ? getStationEstimatedValue(tradePropId) * 0.92 : 0;
+
+      if (cashOffer + tradeVal >= targetVal * mult) {
+        executeBuyoutDeal(offer);
+        closeModal('buyout-modal');
+      } else {
+        AudioEngine.pay();
+        if (b.chancesLeft > 0) {
+          feedback.className = 'text-center text-xs min-h-[18px] font-semibold text-rose-300';
+          feedback.textContent = `${owner.name} rejected! (${b.chancesLeft} offer${b.chancesLeft === 1 ? '' : 's'} left).`;
+          showToast(`Offer rejected! ${b.chancesLeft} left`, '#f87171');
+        } else {
+          showToast(`${owner.name} rejected final offer!`, '#f87171');
+          b.eligible = false;
+          closeModal('buyout-modal');
+        }
+        updateUI();
+        autoSaveIfEnabled();
+      }
+    }
+
+    function respondToBuyoutOffer(accepted) {
+      const offer = State.buyout.pendingOffer;
+      if (!offer) return;
+      State.buyout.pendingOffer = null;
+      const owner = State.players[offer.ownerIdx];
+      const buyer = State.players[offer.buyerIdx];
+      const tile = BOARD_TILES[offer.tileIdx];
+
+      if (accepted) {
+        executeBuyoutDeal(offer);
+        closeModal('buyout-modal');
+      } else {
+        AudioEngine.pay();
+        logEvent(`${owner.name} rejected ${buyer.name}'s offer for ${tile.name}.`, 'text-rose-300');
+        if (State.buyout.chancesLeft > 0) {
+          document.getElementById('buyout-owner-response').classList.add('hidden');
+          document.getElementById('buyout-composer').classList.remove('hidden');
+          const fb = document.getElementById('buyout-feedback');
+          fb.className = 'text-center text-xs min-h-[18px] font-semibold text-rose-300';
+          fb.textContent = `${owner.name} rejected! ${State.buyout.chancesLeft} offer${State.buyout.chancesLeft === 1 ? '' : 's'} remaining.`;
+        } else {
+          State.buyout.eligible = false;
+          closeModal('buyout-modal');
+        }
+        updateUI();
+        autoSaveIfEnabled();
+      }
+    }
+
+    function executeBuyoutDeal(offer) {
+      const buyer = State.players[offer.buyerIdx];
+      const owner = State.players[offer.ownerIdx];
+      const tile = BOARD_TILES[offer.tileIdx];
+      const st = State.tileState[offer.tileIdx];
+
+      buyer.cash -= offer.cash;
+      owner.cash += offer.cash;
+      st.owner = offer.buyerIdx;
+
+      let dealStr = fmtMoney(offer.cash);
+      if (offer.tradePropId !== null) {
+        const tradeTile = BOARD_TILES[offer.tradePropId];
+        State.tileState[offer.tradePropId].owner = offer.ownerIdx;
+        dealStr = `${fmtMoney(offer.cash)} + ${tradeTile.name}`;
+        recordTransaction(buyer.name, `Traded ${tradeTile.name} to ${owner.name}`, 0);
+        recordTransaction(owner.name, `Received ${tradeTile.name} from ${buyer.name}`, 0);
+      }
+      if (offer.cash > 0) {
+        recordTransaction(buyer.name, `Buyout: ${tile.name}`, -offer.cash);
+        recordTransaction(owner.name, `Sold: ${tile.name} to ${buyer.name}`, offer.cash);
+      }
+
+      resetBuyoutState();
+      AudioEngine.buy();
+      showToast(`BUYOUT! ${buyer.name} acquired ${tile.name}!`, '#4ade80');
+      logEvent(`🤝 BUYOUT COMPLETE: ${buyer.name} took over ${tile.name} from ${owner.name} for ${dealStr}!`, 'text-emerald-300 font-semibold');
+      updateUI();
+      autoSaveIfEnabled();
+      if (State.gameMode === 'online') OnlineLobby.pushGameState();
+    }
+
+    // =========================================================================
+    // BANK STATEMENT & PORTFOLIO
+    // =========================================================================
+    function openBankStatement() {
+      if (!State.gameStarted) return;
+      State.wasPausedBeforeBank = State.isPaused;
+      State.isPaused = true;
+      document.getElementById('btn-pause').textContent = 'RESUME';
+      State.statementTab = 'current';
+      renderBankStatement();
+      openModal('bank-modal');
+      updateUI();
+    }
+
+    function closeBankStatement() {
+      closeModal('bank-modal');
+      State.isPaused = State.wasPausedBeforeBank;
+      document.getElementById('btn-pause').textContent = State.isPaused ? 'RESUME' : 'PAUSE';
+      updateUI();
+      const active = State.players[State.currentPlayerIdx];
+      if (!State.isPaused && active && !active.isHuman && !active.bankrupt && !State.isRolling && !State.isMoving) {
+        scheduleAI(() => onRollClick(), 600);
+      }
+    }
+
+    function switchStatementTab(tab) {
+      State.statementTab = tab;
+      document.getElementById('tab-stmt-current').className = tab === 'current'
+        ? 'btn-brass px-3 py-1 rounded font-hud text-xs'
+        : 'brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100';
+      document.getElementById('tab-stmt-prev').className = tab === 'prev'
+        ? 'btn-brass px-3 py-1 rounded font-hud text-xs'
+        : 'brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100';
+      renderBankStatement();
+    }
+
+    function renderBankStatement() {
+      const entries = State.statementTab === 'current' ? State.currentRoundStatement : State.previousRoundStatement;
+      const tbody = document.getElementById('bank-statement-rows');
+      const summary = document.getElementById('bank-statement-summary');
+      let credits = 0, debits = 0;
+      entries.forEach(e => { if (e.amount >= 0) credits += e.amount; else debits += Math.abs(e.amount); });
+
+      summary.innerHTML = `
+        <div class="bg-[#101c27] border border-emerald-500/40 rounded p-2">
+          <div class="text-[9px] font-hud text-slate-400 uppercase tracking-wider">Total Credits</div>
+          <div class="font-bold text-emerald-300 text-sm">+${fmtMoney(credits)}</div>
+        </div>
+        <div class="bg-[#101c27] border border-rose-500/40 rounded p-2">
+          <div class="text-[9px] font-hud text-slate-400 uppercase tracking-wider">Total Debits</div>
+          <div class="font-bold text-rose-300 text-sm">-${fmtMoney(debits)}</div>
+        </div>
+        <div class="bg-[#101c27] border border-amber-500/40 rounded p-2">
+          <div class="text-[9px] font-hud text-slate-400 uppercase tracking-wider">Entries</div>
+          <div class="font-bold text-amber-200 text-sm">${entries.length}</div>
+        </div>
+      `;
+
+      if (!entries.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400 italic">No transactions recorded for this round yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = entries.map(e => `
+        <tr class="hover:bg-white/5">
+          <td class="py-1.5 px-2 text-slate-400">R${e.round}</td>
+          <td class="py-1.5 px-2 font-semibold text-amber-100">${e.player}</td>
+          <td class="py-1.5 px-2">${e.desc}</td>
+          <td class="py-1.5 px-2 text-right font-bold ${e.amount >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${e.amount >= 0 ? '+' : ''}${fmtMoney(e.amount)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function openPortfolioModal() {
+      const pIdx = State.currentPlayerIdx;
+      const p = State.players[pIdx];
+      if (!p) return;
+      document.getElementById('portfolio-subtitle').textContent = `${p.icon} ${p.name} • Owned Stations & Expansion Status`;
+      const owned = BOARD_TILES.filter(t => t.type === 'station' && State.tileState[t.id].owner === pIdx).map(t => ({ tile: t, st: State.tileState[t.id] }));
+      const totalUpgrades = owned.reduce((s, x) => s + x.st.level, 0);
+      const totalAssetVal = owned.reduce((s, x) => s + x.tile.price + x.st.level * Math.round(x.tile.price * 0.5), 0);
+
+      document.getElementById('portfolio-stats').innerHTML = `
+        <div class="bg-[#101c27] border border-amber-500/40 rounded p-2">
+          <div class="text-[9px] font-hud text-slate-400 uppercase">Stations Owned</div>
+          <div class="font-bold text-amber-200 text-sm">${owned.length} / 28</div>
+        </div>
+        <div class="bg-[#101c27] border border-cyan-500/40 rounded p-2">
+          <div class="text-[9px] font-hud text-slate-400 uppercase">Total Expansions</div>
+          <div class="font-bold text-cyan-300 text-sm">${totalUpgrades}</div>
+        </div>
+        <div class="bg-[#101c27] border border-emerald-500/40 rounded p-2">
+          <div class="text-[9px] font-hud text-slate-400 uppercase">Asset Value</div>
+          <div class="font-bold text-emerald-300 text-sm">${fmtMoney(totalAssetVal)}</div>
+        </div>
+      `;
+
+      const list = document.getElementById('portfolio-list');
+      if (!owned.length) {
+        list.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 italic bg-[#0b131b] rounded-lg border border-slate-700">You don't own any stations yet.</div>`;
+      } else {
+        list.innerHTML = owned.map(({ tile, st }) => {
+          const mono = hasLineMonopoly(pIdx, tile.line);
+          const pax = getStationPassengers(tile.id);
+          return `
+            <div onclick="selectTile(${tile.id}); closeModal('portfolio-modal');" class="bg-[#101c27] border border-amber-500/40 hover:border-amber-300 rounded-lg p-2.5 cursor-pointer transition">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-hud text-sm text-white tracking-wide">${tile.name}</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded text-white" style="background:${tile.color}">${tile.line.replace(' LINE','')}</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-300">
+                <span>Expansion: <strong class="text-amber-200">${LEVEL_LABELS[st.level] || 'Base'} (Lv ${st.level}/3)</strong></span>
+                <span class="text-emerald-300 font-bold">${pax} pax</span>
+              </div>
+              <div class="flex items-center justify-between text-[10px] mt-1 pt-1 border-t border-slate-700/70">
+                <span>Fare: <strong>${fmtMoney(tile.fare)}/pax</strong></span>
+                ${st.mortgaged ? '<span class="text-rose-400 font-bold">MORTGAGED</span>' : (mono ? '<span class="text-amber-300 font-bold">★ 2× MONOPOLY</span>' : '<span class="text-slate-400">Active</span>')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      openModal('portfolio-modal');
+    }
+
+    function showLastCardPopup() {
+      const c = State.lastCard;
+      if (!c) return;
+      document.getElementById('card-modal-icon').textContent = c.icon;
+      document.getElementById('card-modal-title').textContent = c.title;
+      document.getElementById('card-modal-val').textContent = c.val;
+      document.getElementById('card-modal-desc').textContent = c.desc || '';
+      openModal('card-modal');
+    }
+
+    // =========================================================================
+    // SAVE / LOAD / EXPORT / IMPORT / DOWNLOAD
+    // =========================================================================
+    function buildSavePayload() {
+      return {
+        version: 4,
+        savedAt: new Date().toISOString(),
+        currency: SetupConfig.currency,
+        difficulty: SetupConfig.difficulty,
+        roundLimit: SetupConfig.roundLimit,
+        autoSave: SetupConfig.autoSave,
+        centerAnim: SetupConfig.centerAnim,
+        stationNames: SetupConfig.stationNames,
+        gameMode: State.gameMode,
+        players: State.players,
+        tileState: State.tileState,
+        currentPlayerIdx: State.currentPlayerIdx,
+        round: State.round,
+        faresPool: State.faresPool,
+        selectedTileIdx: State.selectedTileIdx,
+        hasRolled: State.hasRolled,
+        currentRoundStatement: State.currentRoundStatement,
+        previousRoundStatement: State.previousRoundStatement
+      };
+    }
+
+    function saveGameToStorage(manual = false) {
+      if (!State.gameStarted && !manual) return;
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(buildSavePayload()));
+        localStorage.setItem(PREFS_KEY, JSON.stringify({
+          currency: SetupConfig.currency,
+          difficulty: SetupConfig.difficulty,
+          roundLimit: SetupConfig.roundLimit,
+          autoSave: SetupConfig.autoSave,
+          centerAnim: SetupConfig.centerAnim,
+          sfx: AudioEngine.isEnabled()
+        }));
+        refreshLastSaveButton();
+        if (manual) setSettingsStatus('Game saved locally!');
+      } catch (e) {
+        if (manual) setSettingsStatus('Save failed: storage unavailable.');
+      }
+    }
+
+    function autoSaveIfEnabled() {
+      if (SetupConfig.autoSave && State.gameStarted) saveGameToStorage(false);
+    }
+
+    function refreshLastSaveButton() {
+      const btn = document.getElementById('btn-load-save');
+      if (!btn) return;
+      try { btn.classList.toggle('hidden', !localStorage.getItem(SAVE_KEY)); }
+      catch (e) { btn.classList.add('hidden'); }
+    }
+
+    function applySavePayload(data) {
+      if (!data || !Array.isArray(data.players) || !Array.isArray(data.tileState)) return false;
+      SetupConfig.currency = CURRENCIES[data.currency] ? data.currency : 'GBP';
+      SetupConfig.difficulty = DIFFICULTY_LEVELS[data.difficulty] ? data.difficulty : 'medium';
+      SetupConfig.roundLimit = data.roundLimit !== undefined ? Number(data.roundLimit) : 30;
+      SetupConfig.autoSave = data.autoSave !== undefined ? !!data.autoSave : true;
+      SetupConfig.centerAnim = data.centerAnim !== undefined ? !!data.centerAnim : true;
+      SetupConfig.stationNames = data.stationNames || {};
+      applyCustomStationNames();
+      buildBoardDOM();
+      updateCenterImage();
+
+      State.gameMode = data.gameMode || 'solo';
+      State.players = data.players;
+      State.tileState = data.tileState;
+      State.currentPlayerIdx = data.currentPlayerIdx || 0;
+      State.round = data.round || 1;
+      State.faresPool = data.faresPool !== undefined ? data.faresPool : 400;
+      State.selectedTileIdx = data.selectedTileIdx !== undefined ? data.selectedTileIdx : 1;
+      State.hasRolled = !!data.hasRolled;
+      State.currentRoundStatement = Array.isArray(data.currentRoundStatement) ? data.currentRoundStatement : [];
+      State.previousRoundStatement = Array.isArray(data.previousRoundStatement) ? data.previousRoundStatement : [];
+      State.isRolling = false; State.isMoving = false; State.isPaused = false; State.gameStarted = true;
+      resetBuyoutState();
+
+      document.getElementById('setup-modal').classList.add('hidden');
+      document.getElementById('gameover-modal').classList.add('hidden');
+      document.getElementById('settings-modal').classList.add('hidden');
+      updateCurrencyLabels(); updateSettingsButtons(); updateUI(); startTurnTimer();
+      logEvent('Resumed game from saved state.', 'text-emerald-300');
+      showToast('Loaded Saved Game!', '#4ade80');
+      return true;
+    }
+
+    function loadLastSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) applySavePayload(JSON.parse(raw));
+      } catch (e) { setSettingsStatus('Could not load last save.'); }
+    }
+
+    function exportSave() {
+      try {
+        const blob = new Blob([JSON.stringify(buildSavePayload(), null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `metropoly-save-r${State.round}.json`; a.click();
+        URL.revokeObjectURL(url);
+        setSettingsStatus('Exported save JSON!');
+      } catch (e) { setSettingsStatus('Export failed.'); }
+    }
+
+    function triggerImportSave() { document.getElementById('import-save-input').click(); }
+
+    function importSaveFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          if (applySavePayload(JSON.parse(e.target.result))) {
+            saveGameToStorage(false);
+            setSettingsStatus('Save imported successfully!');
+          } else setSettingsStatus('Invalid save file format.');
+        } catch (err) { setSettingsStatus('Failed to parse JSON file.'); }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function downloadWebApp() {
+      try {
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([html], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'METROPOLY-Underground-Transit.html'; a.click();
+        URL.revokeObjectURL(url);
+        setSettingsStatus('Downloaded HTML web app!');
+      } catch (e) { setSettingsStatus('Download failed.'); }
+    }
+
+    function setSettingsStatus(msg) {
+      const el = document.getElementById('settings-status');
+      if (!el) return;
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3000);
+    }
+
+    // =========================================================================
+    // SETUP MENU CONTROLS (SOLO / LOCAL 2-4 HUMAN / ONLINE)
+    // =========================================================================
+    function setDifficulty(diff) {
+      if (!DIFFICULTY_LEVELS[diff]) return;
+      SetupConfig.difficulty = diff;
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.className = btn.dataset.diff === diff
+          ? 'diff-btn btn-brass px-3 py-1 rounded font-hud text-xs'
+          : 'diff-btn brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100';
+      });
+      const lbl = document.getElementById('hud-difficulty');
+      if (lbl) lbl.textContent = DIFFICULTY_LEVELS[diff].label;
+    }
+
+    function setRoundLimit(limit) {
+      SetupConfig.roundLimit = Number(limit);
+      document.querySelectorAll('.rounds-btn').forEach(btn => {
+        btn.className = Number(btn.dataset.rounds) === SetupConfig.roundLimit
+          ? 'rounds-btn btn-brass px-3 py-1 rounded font-hud text-xs'
+          : 'rounds-btn brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100';
+      });
+    }
+
+    function setCurrency(code) {
+      if (!CURRENCIES[code]) return;
+      SetupConfig.currency = code;
+      document.querySelectorAll('.cur-btn').forEach(btn => {
+        btn.className = btn.dataset.cur === code
+          ? 'cur-btn btn-brass px-3 py-1 rounded font-hud text-xs'
+          : 'cur-btn brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100';
+      });
+      updateCurrencyLabels(); updateDifficultyButtonLabels(); updateUI();
+    }
+
+    function updateDifficultyButtonLabels() {
+      const s = cur();
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        const d = btn.dataset.diff;
+        if (DIFFICULTY_LEVELS[d]) {
+          btn.textContent = `${d.charAt(0).toUpperCase() + d.slice(1)} (${s}${DIFFICULTY_LEVELS[d].startCash.toLocaleString()})`;
+        }
+      });
+    }
+
+    function updateCurrencyLabels() {
+      const s = cur();
+      const t = document.getElementById('corner-terminus-lbl');
+      const sig = document.getElementById('corner-signal-lbl');
+      const aud = document.getElementById('corner-audit-lbl');
+      if (t) t.textContent = `+${s}200`;
+      if (sig) sig.textContent = `-${s}100`;
+      if (aud) aud.textContent = `-${s}10/pax`;
+    }
+
+    function setGameMode(mode) {
+      State.gameMode = mode;
+      if (mode === 'solo') {
+        SetupConfig.aiCount = Math.min(4, Math.max(1, SetupConfig.aiCount));
+      } else if (mode === 'local') {
+        SetupConfig.humanCount = Math.min(4, Math.max(2, SetupConfig.humanCount));
+        SetupConfig.aiCount = Math.min(5 - SetupConfig.humanCount, Math.max(0, SetupConfig.aiCount));
+      }
+
+      const activeCls = 'border-2 border-cyan-400 bg-gradient-to-b from-[#1e4a5c] to-[#132f3b] rounded-lg p-2.5 flex items-center gap-2.5 text-left shadow-lg transition';
+      const idleCls = 'border-2 border-amber-500/40 bg-[#1a2c3a] hover:bg-[#22394b] rounded-lg p-2.5 flex items-center gap-2.5 text-left transition';
+      document.getElementById('mode-ai').className = mode === 'solo' ? activeCls : idleCls;
+      document.getElementById('mode-coop').className = mode === 'local' ? activeCls : idleCls;
+      document.getElementById('mode-online').className = mode === 'online' ? activeCls : idleCls;
+
+      document.getElementById('human-count-row').classList.toggle('hidden', mode !== 'local');
+      document.getElementById('human-count-row').classList.toggle('flex', mode === 'local');
+      document.getElementById('online-lobby-panel').classList.toggle('hidden', mode !== 'online');
+      document.getElementById('ai-count-row').classList.toggle('hidden', mode === 'online');
+      document.getElementById('setup-roster').classList.toggle('hidden', mode === 'online');
+
+      renderHumanCountPicker();
+      renderAiCountPicker();
+      updateModeLabels();
+      renderSetupRoster();
+      if (mode === 'online') OnlineLobby.updateStatusUI();
+    }
+
+    function setHumanCount(n) {
+      SetupConfig.humanCount = Number(n);
+      const maxAi = Math.max(0, 5 - SetupConfig.humanCount);
+      if (SetupConfig.aiCount > maxAi) SetupConfig.aiCount = maxAi;
+      renderHumanCountPicker();
+      renderAiCountPicker();
+      updateModeLabels();
+      renderSetupRoster();
+    }
+
+    function renderHumanCountPicker() {
+      const picker = document.getElementById('human-count-picker');
+      if (!picker) return;
+      picker.innerHTML = '';
+      for (let i = 2; i <= 4; i++) {
+        const active = SetupConfig.humanCount === i;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => setHumanCount(i);
+        btn.className = active
+          ? 'btn-brass px-3 py-1 rounded font-hud text-xs'
+          : 'brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100';
+        btn.textContent = `${i} Humans`;
+        picker.appendChild(btn);
+      }
+    }
+
+    function setAiCount(n) {
+      SetupConfig.aiCount = Number(n);
+      renderAiCountPicker();
+      updateModeLabels();
+      renderSetupRoster();
+    }
+
+    function renderAiCountPicker() {
+      const picker = document.getElementById('ai-count-picker');
+      if (!picker) return;
+      const min = State.gameMode === 'solo' ? 1 : 0;
+      const max = State.gameMode === 'solo' ? 4 : Math.max(0, 5 - SetupConfig.humanCount);
+      picker.innerHTML = '';
+      for (let i = min; i <= max; i++) {
+        const active = SetupConfig.aiCount === i;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => setAiCount(i);
+        btn.className = active
+          ? 'btn-brass px-3 py-1 rounded font-hud text-xs'
+          : 'brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100';
+        btn.textContent = i === 0 ? 'No AI' : `${i} AI`;
+        picker.appendChild(btn);
+      }
+    }
+
+    function updateModeLabels() {
+      const aiTitle = document.getElementById('mode-ai-title');
+      const aiSub = document.getElementById('mode-ai-sub');
+      const coopTitle = document.getElementById('mode-coop-title');
+      const coopSub = document.getElementById('mode-coop-sub');
+      const startBtn = document.getElementById('btn-start-game');
+
+      const soloAi = State.gameMode === 'solo' ? SetupConfig.aiCount : 4;
+      if (aiTitle) aiTitle.textContent = `1 HUMAN vs ${soloAi} AI`;
+      if (aiSub) aiSub.textContent = `Solo vs ${soloAi} AI Opponent${soloAi === 1 ? '' : 's'}`;
+      if (coopTitle) coopTitle.textContent = `${SetupConfig.humanCount} HUMAN PLAYERS`;
+      if (coopSub) coopSub.textContent = State.gameMode === 'local' && SetupConfig.aiCount > 0
+        ? `Pass & Play + ${SetupConfig.aiCount} AI`
+        : 'Local Pass & Play (2–4P)';
+      if (startBtn) startBtn.textContent = State.gameMode === 'online' ? 'LAUNCH ONLINE MATCH' : 'START NEW GAME';
+    }
+
+    function formatDisplayPlayerName(idx, rawName, isHuman) {
+      const clean = (rawName || PLAYER_TEMPLATES[idx].defaultName).trim();
+      if (isHuman) return clean;
+      return /\bAI$/i.test(clean) ? clean : `${clean} AI`;
+    }
+
+    function renderSetupRoster() {
+      const container = document.getElementById('setup-roster');
+      if (!container) return;
+      const humans = State.gameMode === 'solo' ? 1 : (State.gameMode === 'local' ? SetupConfig.humanCount : 1);
+      const count = Math.min(5, humans + (State.gameMode === 'online' ? 0 : SetupConfig.aiCount));
+      container.innerHTML = '';
+
+      for (let i = 0; i < count; i++) {
+        const tpl = PLAYER_TEMPLATES[i];
+        const isHuman = i < humans;
+        const iconOpts = TRANSIT_ICONS.map(ic =>
+          `<option value="${ic}" ${SetupConfig.playerIcons[i] === ic ? 'selected' : ''}>${ic}</option>`
+        ).join('');
+
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center justify-between gap-2 bg-[#12202b] border border-slate-600/80 rounded-lg px-2.5 py-2';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+            <select aria-label="Player ${i+1} Icon" onchange="SetupConfig.playerIcons[${i}]=this.value"
+              class="w-11 h-9 rounded-full text-center text-lg border-2 cursor-pointer outline-none"
+              style="background:${tpl.bg}; border-color:${tpl.color}">
+              ${iconOpts}
+            </select>
+            <div class="flex-1 min-w-0">
+              <input type="text" value="${SetupConfig.playerNames[i]}"
+                oninput="SetupConfig.playerNames[${i}]=this.value"
+                placeholder="${tpl.defaultName}"
+                class="w-full bg-[#0c1620] border border-amber-500/40 rounded px-2 py-1 text-xs sm:text-sm text-white font-semibold outline-none focus:border-amber-300" />
+              <div class="text-[9px] text-slate-400 mt-0.5">${isHuman ? `Human Player ${i+1}` : 'AI: ' + formatDisplayPlayerName(i, SetupConfig.playerNames[i], false)}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            ${isHuman
+              ? `<span class="text-[11px] font-bold text-cyan-300 tracking-widest px-2">[ HUMAN ]</span>`
+              : `<select onchange="SetupConfig.playerDiffs[${i}]=this.value" class="bg-[#1b3142] border border-amber-500/50 text-amber-100 text-xs rounded px-2 py-1">
+                   <option value="easy" ${SetupConfig.playerDiffs[i]==='easy'?'selected':''}>AI (EASY)</option>
+                   <option value="medium" ${SetupConfig.playerDiffs[i]==='medium'?'selected':''}>AI (MEDIUM)</option>
+                   <option value="hard" ${SetupConfig.playerDiffs[i]==='hard'?'selected':''}>AI (HARD)</option>
+                 </select>`}
+          </div>`;
+        container.appendChild(row);
+      }
+    }
+
+    function toggleStationEditor() {
+      const panel = document.getElementById('station-editor-panel');
+      const arrow = document.getElementById('station-editor-arrow');
+      const isHidden = panel.classList.toggle('hidden');
+      arrow.textContent = isHidden ? '▼' : '▲';
+      if (!isHidden && !panel.children.length) renderStationEditor();
+    }
+
+    function renderStationEditor() {
+      const panel = document.getElementById('station-editor-panel');
+      if (!panel) return;
+      panel.innerHTML = '';
+      DEFAULT_BOARD_TILES.filter(t => t.type === 'station').forEach(tile => {
+        const val = SetupConfig.stationNames[tile.id] !== undefined ? SetupConfig.stationNames[tile.id] : tile.name;
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-center gap-1.5 bg-[#0c1620] px-2 py-1 rounded border border-slate-700';
+        wrap.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${tile.color}"></span>
+          <input type="text" value="${val}"
+            oninput="SetupConfig.stationNames[${tile.id}]=this.value; SetupConfig.stationPreset='CUSTOM'; updatePresetButtons();"
+            placeholder="${tile.name}"
+            class="flex-1 min-w-0 bg-transparent text-[11px] text-slate-100 outline-none focus:text-amber-200" />`;
+        panel.appendChild(wrap);
+      });
+    }
+
+    function updatePresetButtons() {
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.className = btn.dataset.preset === SetupConfig.stationPreset
+          ? 'preset-btn btn-brass px-2.5 py-1 rounded font-hud text-[11px]'
+          : 'preset-btn brass-panel px-2.5 py-1 rounded font-hud text-[11px] text-amber-100';
+      });
+    }
+
+    function applyStationPreset(preset) {
+      SetupConfig.stationPreset = preset;
+      if (preset === 'NYC' || preset === 'LONDON') {
+        SetupConfig.stationNames = { ...STATION_PRESETS[preset] };
+        applyCustomStationNames(); buildBoardDOM(); updateUI(); renderStationEditor();
+        showToast(`${preset === 'NYC' ? 'New York City' : 'London'} Stations Applied!`, '#fde047');
+      } else {
+        const panel = document.getElementById('station-editor-panel');
+        if (panel && panel.classList.contains('hidden')) toggleStationEditor();
+        else renderStationEditor();
+      }
+      updatePresetButtons();
+    }
+
+    // =========================================================================
+    // CORE RULES HELPERS
+    // =========================================================================
+    function hasLineMonopoly(ownerIdx, lineName) {
+      if (ownerIdx === null || !LINES.includes(lineName)) return false;
+      return BOARD_TILES
+        .filter(t => t.type === 'station' && t.line === lineName)
+        .every(t => State.tileState[t.id].owner === ownerIdx && !State.tileState[t.id].mortgaged);
+    }
+
+    function getStationPassengers(tileIdx) {
+      const tile = BOARD_TILES[tileIdx];
+      const st = State.tileState[tileIdx];
+      if (!tile || tile.type !== 'station' || st.mortgaged) return 0;
+      return tile.riders[st.level] || tile.riders[0];
+    }
+
+    function calculateStationRevenue(tileIdx, roll, isSurge) {
+      const tile = BOARD_TILES[tileIdx];
+      const st = State.tileState[tileIdx];
+      if (!tile || tile.type !== 'station' || st.mortgaged || st.owner === null) return 0;
+      const basePax = tile.riders[0];
+      const baseRev = tile.fare * (basePax + Math.floor(roll * 0.5));
+      const upgMult = UPGRADE_REVENUE_BONUS[st.level] || 1.0;
+      const monoMult = hasLineMonopoly(st.owner, tile.line) ? 2 : 1;
+      const surgeMult = isSurge ? 2 : 1;
+      return Math.round(baseRev * upgMult * monoMult * surgeMult);
+    }
+
+    function getTerminusBonus(pIdx) {
+      const up = State.tileState.filter(t => t.owner === pIdx).reduce((s, t) => s + t.level, 0);
+      return 200 + up * 10;
+    }
+
+    function getInspectorAuditFine(pIdx) {
+      let maxPax = 0;
+      BOARD_TILES.forEach((tile, idx) => {
+        if (tile.type === 'station' && State.tileState[idx].owner === pIdx && !State.tileState[idx].mortgaged) {
+          maxPax = Math.max(maxPax, getStationPassengers(idx));
+        }
+      });
+      return maxPax === 0 ? 50 : Math.min(250, Math.max(50, maxPax * 10));
+    }
+
+    function tryAutoMortgage(p, pIdx) {
+      const cands = BOARD_TILES
+        .filter(t => t.type === 'station')
+        .map(t => ({ t, st: State.tileState[t.id] }))
+        .filter(x => x.st.owner === pIdx && !x.st.mortgaged && x.st.level === 0)
+        .sort((a, b) => a.t.price - b.t.price);
+      for (const c of cands) {
+        if (p.cash >= 0) break;
+        const val = Math.floor(c.t.price * 0.5);
+        c.st.mortgaged = true; p.cash += val;
+        recordTransaction(p.name, `Auto-Mortgage: ${c.t.name}`, val);
+        logEvent(`${p.name} auto-mortgaged ${c.t.name} (+${fmtMoney(val)}).`, 'text-orange-300');
+      }
+    }
+
+    function getPlayerNetWorth(pIdx) {
+      const p = State.players[pIdx];
+      if (!p || p.bankrupt) return -999999;
+      let val = p.cash;
+      BOARD_TILES.forEach((t, idx) => {
+        const st = State.tileState[idx];
+        if (t.type === 'station' && st.owner === pIdx) {
+          val += Math.floor(t.price * (st.mortgaged ? 0.5 : 1));
+          val += st.level * Math.round(t.price * 0.5);
+        }
+      });
+      return val;
+    }
+
+    function endGameByRoundLimit() {
+      clearInterval(State.timerInt); clearScheduledAI();
+      let winnerIdx = 0, bestWorth = -Infinity;
+      State.players.forEach((p, idx) => {
+        if (!p.bankrupt) {
+          const nw = getPlayerNetWorth(idx);
+          if (nw > bestWorth) { bestWorth = nw; winnerIdx = idx; }
+        }
+      });
+      const winner = State.players[winnerIdx] || State.players[0];
+      document.getElementById('winner-text').textContent = `Round limit reached! ${winner.name} wins with Net Worth ${fmtMoney(bestWorth)}!`;
+      document.getElementById('gameover-modal').classList.remove('hidden');
+      AudioEngine.go();
+    }
+
+    function checkBankruptcy(p, pIdx) {
+      if (!p || p.bankrupt) return;
+      if (p.cash < 0) tryAutoMortgage(p, pIdx);
+      if (p.cash < 0) {
+        p.bankrupt = true;
+        State.tileState.forEach(st => {
+          if (st.owner === pIdx) { st.owner = null; st.level = 0; st.mortgaged = false; }
+        });
+        logEvent(`${p.name} went bankrupt!`, 'text-red-400 font-bold');
+        const alive = State.players.filter(pl => !pl.bankrupt);
+        if (alive.length <= 1) {
+          clearInterval(State.timerInt);
+          const winner = alive[0] || State.players[0];
+          document.getElementById('winner-text').textContent = `${winner.name} wins with ${fmtMoney(winner.cash)}!`;
+          document.getElementById('gameover-modal').classList.remove('hidden');
+        }
+      }
+    }
+
+    function drawTransitCard(p, pIdx) {
+      const card = TRANSIT_CARDS[Math.floor(Math.random() * TRANSIT_CARDS.length)];
+      const valStr = card.val();
+      State.lastCard = { icon: card.icon, title: card.title, val: valStr, desc: card.desc };
+      document.getElementById('last-card-icon').textContent = card.icon;
+      document.getElementById('last-card-title').textContent = card.title;
+      document.getElementById('last-card-val').textContent = valStr;
+      card.apply(p, pIdx);
+    }
+
+    function startTurnTimer() {
+      clearInterval(State.timerInt);
+      State.timerSeconds = 45;
+      document.getElementById('hud-timer').textContent = '0:45';
+      State.timerInt = setInterval(() => {
+        if (isAnyOverlayOpen()) return;
+        State.timerSeconds = Math.max(0, State.timerSeconds - 1);
+        document.getElementById('hud-timer').textContent = `0:${State.timerSeconds.toString().padStart(2, '0')}`;
+        if (State.timerSeconds === 0) {
+          State.timerSeconds = 45;
+          const p = State.players[State.currentPlayerIdx];
+          if (p && p.isHuman && !p.bankrupt && !State.isRolling && !State.isMoving) {
+            if (!State.hasRolled) onRollClick();
+            else onEndTurn();
+          }
+        }
+      }, 1000);
+    }
+
+    function initState() {
+      clearScheduledAI();
+      clearInterval(State.rollInt);
+      clearInterval(State.moveInt);
+      State.rollInt = null; State.moveInt = null;
+      const startCash = (DIFFICULTY_LEVELS[SetupConfig.difficulty] || DIFFICULTY_LEVELS.medium).startCash;
+      State.players = [];
+
+      if (State.gameMode === 'online' && OnlineLobby.players.length > 0) {
+        OnlineLobby.players.slice(0, 4).forEach((pl, i) => {
+          const t = PLAYER_TEMPLATES[i % PLAYER_TEMPLATES.length];
+          State.players.push({
+            id: pl.id,
+            name: pl.nick_name,
+            color: t.color,
+            bg: t.bg,
+            icon: pl.icon || t.icon,
+            isHuman: true,
+            aiDiff: 'medium',
+            cash: startCash,
+            pos: 0,
+            bankrupt: false
+          });
+        });
+      } else {
+        const humans = State.gameMode === 'solo' ? 1 : (State.gameMode === 'local' ? SetupConfig.humanCount : 1);
+        const count = Math.min(5, humans + SetupConfig.aiCount);
+        for (let i = 0; i < count; i++) {
+          const t = PLAYER_TEMPLATES[i];
+          const isHuman = i < humans;
+          State.players.push({
+            name: formatDisplayPlayerName(i, SetupConfig.playerNames[i], isHuman),
+            color: t.color,
+            bg: t.bg,
+            icon: SetupConfig.playerIcons[i] || t.icon,
+            isHuman,
+            aiDiff: SetupConfig.playerDiffs[i] || 'medium',
+            cash: startCash,
+            pos: 0,
+            bankrupt: false
+          });
+        }
+      }
+
+      State.tileState = BOARD_TILES.map(() => ({ owner: null, level: 0, mortgaged: false }));
+      State.currentPlayerIdx = 0;
+      State.round = 1;
+      State.faresPool = 400;
+      State.selectedTileIdx = 1;
+      State.timerSeconds = 45;
+      State.isRolling = false;
+      State.isMoving = false;
+      State.isPaused = false;
+      State.hasRolled = false;
+      resetBuyoutState();
+      State.currentRoundStatement = [];
+      State.previousRoundStatement = [];
+    }
+
+    function startGame() {
+      if (State.gameMode === 'online' && !OnlineLobby.roomId) {
+        OnlineLobby.setFeedback('Create or join an Online Waiting Room first!', true);
+        return;
+      }
+      applyCustomStationNames();
+      buildBoardDOM();
+      initState();
+      State.gameStarted = true;
+      document.getElementById('setup-modal').classList.add('hidden');
+      document.getElementById('gameover-modal').classList.add('hidden');
+      document.getElementById('event-log').innerHTML = '';
+      updateCurrencyLabels();
+      const diffLbl = (DIFFICULTY_LEVELS[SetupConfig.difficulty] || DIFFICULTY_LEVELS.medium).label;
+      document.getElementById('hud-difficulty').textContent = diffLbl;
+      const modeLabel = State.gameMode === 'online'
+        ? `ONLINE (${OnlineLobby.roomId})`
+        : (State.gameMode === 'local' ? `LOCAL ${SetupConfig.humanCount}P` : 'SOLO');
+      logEvent(`Welcome to Metropoly! [${modeLabel} • ${diffLbl}]`, 'text-amber-300');
+      logEvent(`Round 1: ${State.players[0].name}'s Turn.`, 'text-cyan-200');
+      renderDie('die-1', 4); renderDie('die-2', 3);
+      updateUI();
+      OnlineLobby.updateStatusUI();
+      startTurnTimer();
+      autoSaveIfEnabled();
+      if (State.gameMode === 'online') OnlineLobby.pushGameState();
+      AudioEngine.go();
+    }
+
+    // =========================================================================
+    // BOARD DOM BUILDER & UI
+    // =========================================================================
+    function getGridPos(id) {
+      if (id === 0) return { col: 1, row: 1, side: 'corner corner-tl' };
+      if (id >= 1 && id <= 7) return { col: id + 1, row: 1, side: 'top' };
+      if (id === 8) return { col: 9, row: 1, side: 'corner corner-tr' };
+      if (id >= 9 && id <= 15) return { col: 9, row: id - 7, side: 'right' };
+      if (id === 16) return { col: 9, row: 9, side: 'corner corner-br' };
+      if (id >= 17 && id <= 23) return { col: 25 - id, row: 9, side: 'bottom' };
+      if (id === 24) return { col: 1, row: 9, side: 'corner corner-bl' };
+      return { col: 1, row: 33 - id, side: 'left' };
+    }
+
+    function buildBoardDOM() {
+      const frame = document.getElementById('board-frame');
+      frame.querySelectorAll('.tile-cell').forEach(el => el.remove());
+      BOARD_TILES.forEach(tile => {
+        const gp = getGridPos(tile.id);
+        const el = document.createElement('div');
+        el.id = `tile-${tile.id}`;
+        el.className = `tile-cell ${gp.side.startsWith('corner') ? 'corner-cell ' + gp.side : ''}`;
+        el.style.gridColumn = gp.col;
+        el.style.gridRow = gp.row;
+        el.onclick = () => selectTile(tile.id);
+
+        if (tile.type === 'station') {
+          const barCls = gp.side === 'top' ? 'line-bar-top' : gp.side === 'bottom' ? 'line-bar-bottom' : gp.side === 'left' ? 'line-bar-left' : 'line-bar-right';
+          const dotStyle = gp.side === 'top' ? 'bottom:-5px; left:calc(50% - 4px);' : gp.side === 'bottom' ? 'top:-5px; left:calc(50% - 4px);' : gp.side === 'left' ? 'right:-5px; top:calc(50% - 4px);' : 'left:-5px; top:calc(50% - 4px);';
+          el.innerHTML = `
+            <div class="${barCls}" style="background:${tile.color}"></div>
+            <div class="node-dot" style="${dotStyle}; border-color:${tile.color}"></div>
+            <div class="font-hud text-[9.5px] leading-tight text-slate-100 whitespace-pre-line">${tile.short}</div>
+            <div id="tile-badge-${tile.id}" class="text-[8px] font-bold mt-0.5 text-emerald-300">${cur()}${tile.fare}/p</div>
+          `;
+        } else {
+          const icon = tile.type === 'bonus' ? '★' : tile.type === 'penalty' ? '⚠️' : tile.type === 'jackpot' ? '🎁' : '🛑';
+          el.innerHTML = `<div class="text-base sm:text-lg leading-none mb-0.5">${icon}</div><div class="font-hud text-[8.5px] leading-tight text-amber-100 whitespace-pre-line">${tile.short}</div>`;
+        }
+        frame.appendChild(el);
+      });
+    }
+
+    function renderBoardTokens() {
+      document.querySelectorAll('.board-token').forEach(e => e.remove());
+      State.players.forEach((p, idx) => {
+        if (p.bankrupt) return;
+        const cell = document.getElementById(`tile-${p.pos}`);
+        if (!cell) return;
+        const tok = document.createElement('div');
+        tok.className = `board-token ${idx === State.currentPlayerIdx ? 'active-tok' : ''}`;
+        tok.style.background = p.color;
+        tok.style.top = `${2 + Math.floor(idx / 3) * 10}px`;
+        tok.style.left = `${2 + (idx % 3) * 12}px`;
+        tok.textContent = p.icon;
+        cell.appendChild(tok);
+      });
+
+      BOARD_TILES.forEach(tile => {
+        const el = document.getElementById(`tile-${tile.id}`);
+        if (!el) return;
+        el.classList.toggle('selected', tile.id === State.selectedTileIdx);
+        if (tile.type === 'station') {
+          const st = State.tileState[tile.id];
+          const badge = document.getElementById(`tile-badge-${tile.id}`);
+          if (st.owner !== null) {
+            const owner = State.players[st.owner];
+            el.style.borderColor = st.mortgaged ? '#f87171' : (owner ? owner.color : '#c9973e');
+            badge.style.color = st.mortgaged ? '#fca5a5' : '#fde047';
+            badge.textContent = st.mortgaged ? 'MORT' : `P${st.owner + 1}${st.level ? '★' + st.level : ''}`;
+          } else {
+            el.style.borderColor = 'rgba(201,151,62,0.45)';
+            badge.style.color = '#6ee7b7';
+            badge.textContent = `${cur()}${tile.fare}/p`;
+          }
+        }
+      });
+    }
+
+    function renderDie(id, val, surge = false) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle('surge-glow', surge);
+      const map = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+      el.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const d = document.createElement('div');
+        if ((map[val] || map[1]).includes(i)) d.className = 'pip';
+        el.appendChild(d);
+      }
+    }
+
+    function logEvent(msg, cls = 'text-slate-200') {
+      const log = document.getElementById('event-log');
+      const div = document.createElement('div');
+      div.className = cls; div.textContent = msg;
+      log.appendChild(div); log.scrollTop = log.scrollHeight;
+    }
+
+    function showToast(msg, color = '#fde047') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast-anim bg-[#0e1924]/95 border border-amber-400 px-3.5 py-1 rounded-full text-xs font-bold shadow-xl whitespace-nowrap';
+      el.style.color = color; el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function selectTile(idx) {
+      if (!State.tileState.length || !BOARD_TILES[idx]) return;
+      State.selectedTileIdx = idx;
+      const tile = BOARD_TILES[idx];
+      const st = State.tileState[idx];
+      document.getElementById('deed-header').style.backgroundColor = tile.color;
+      document.getElementById('deed-name').textContent = tile.name;
+      document.getElementById('deed-line').textContent = `${tile.line} • #${tile.id + 1} OF 32`;
+      const mortBtn = document.getElementById('btn-mortgage');
+      const unmortBtn = document.getElementById('btn-unmortgage');
+
+      if (tile.type === 'station') {
+        const upgCost = Math.round(tile.price * 0.5);
+        const mortVal = Math.floor(tile.price * 0.5);
+        document.getElementById('deed-rent').textContent = st.mortgaged ? `FARE: ${cur()}0 (MORTGAGED)` : `FARE: ${cur()}${tile.fare} / PAX`;
+        document.getElementById('deed-tiers').innerHTML = `
+          <div class="flex justify-between"><span>Base (65/35)</span><span class="font-bold">100%</span></div>
+          <div class="flex justify-between"><span>Lv 1 (75/25)</span><span class="font-bold">+15% rev</span></div>
+          <div class="flex justify-between"><span>Lv 2 (80/20)</span><span class="font-bold">+35% rev</span></div>
+          <div class="flex justify-between"><span>Lv 3 (90/10)</span><span class="font-bold">+65% rev</span></div>
+          <div class="flex justify-between border-t border-amber-700/30 pt-1 mt-1"><span>Price</span><span class="font-bold">${fmtMoney(tile.price)}</span></div>
+          <div class="flex justify-between"><span>Upgrade</span><span class="font-bold">${fmtMoney(upgCost)}</span></div>
+          <div class="flex justify-between"><span>Mortgage</span><span class="font-bold">${fmtMoney(mortVal)}</span></div>`;
+        const owner = st.owner !== null ? State.players[st.owner] : null;
+        document.getElementById('deed-owner').textContent = owner ? `OWNED BY ${owner.name}` : `FOR SALE: ${fmtMoney(tile.price)}`;
+        const active = State.players[State.currentPlayerIdx];
+        const canMod = active && active.isHuman && st.owner === State.currentPlayerIdx;
+        mortBtn.disabled = !canMod || st.mortgaged || st.level > 0;
+        unmortBtn.disabled = !canMod || !st.mortgaged || active.cash < Math.ceil(tile.price * 0.55);
+      } else {
+        document.getElementById('deed-rent').textContent = tile.line;
+        document.getElementById('deed-tiers').innerHTML = `<p class="text-slate-700 py-3 text-center">${tile.desc}</p>`;
+        document.getElementById('deed-owner').textContent = 'CORNER SQUARE';
+        mortBtn.disabled = true; unmortBtn.disabled = true;
+      }
+      renderBoardTokens();
+    }
+
+    function updateUI() {
+      const roundLabel = SetupConfig.roundLimit > 0 ? `ROUND ${State.round} / ${SetupConfig.roundLimit}` : `ROUND ${State.round}`;
+      document.getElementById('hud-round').textContent = roundLabel;
+      document.getElementById('hud-pool').textContent = fmtMoney(State.faresPool);
+      document.getElementById('hud-phase').textContent = State.isPaused ? 'PHASE: PAUSED' : (State.hasRolled ? 'PHASE: BUY / END TURN' : 'PHASE: ROLL & MOVE');
+      document.getElementById('hud-timer').textContent = `0:${State.timerSeconds.toString().padStart(2, '0')}`;
+
+      const list = document.getElementById('player-list');
+      list.innerHTML = '';
+      State.players.forEach((p, idx) => {
+        const owned = State.tileState.filter(t => t.owner === idx).length;
+        const upg = State.tileState.filter(t => t.owner === idx).reduce((s, t) => s + t.level, 0);
+        const active = idx === State.currentPlayerIdx && !p.bankrupt;
+        const card = document.createElement('div');
+        card.className = `player-card p-2 border-2 flex items-center gap-2 ${active ? 'active-turn' : ''} ${p.bankrupt ? 'opacity-40 grayscale' : ''}`;
+        card.style.background = `linear-gradient(135deg, ${p.bg} 0%, #101922 100%)`;
+        card.style.borderColor = active ? '#fde68a' : p.color;
+        card.innerHTML = `
+          <div class="w-9 h-9 rounded-full flex items-center justify-center text-lg border-2 shrink-0" style="border-color:${p.color}; background:#0b131b">${p.icon}</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1">
+              <div class="font-hud text-[11px] tracking-wide text-white truncate">${p.name}</div>
+              ${active ? `<span class="text-[7px] font-bold uppercase px-1 rounded bg-amber-300 text-slate-900 shrink-0">TURN</span>` : ''}
+            </div>
+            <div class="font-bold text-sm text-emerald-300 leading-tight">${fmtMoney(p.cash)}</div>
+            <div class="text-[9px] text-slate-300">🚇 ${owned}/28 &bull; Upgr: ${upg}</div>
+          </div>`;
+        list.appendChild(card);
+      });
+
+      const active = State.players[State.currentPlayerIdx];
+      const rollBtn = document.getElementById('btn-roll');
+      const buyBtn = document.getElementById('btn-buy-upgrade');
+      const endBtn = document.getElementById('btn-end-turn');
+      const buyoutBtn = document.getElementById('btn-buyout');
+
+      if (!active || !active.isHuman || State.isRolling || State.isMoving || State.isPaused) {
+        rollBtn.disabled = true; buyBtn.disabled = true; endBtn.disabled = true;
+        buyoutBtn.classList.add('hidden');
+      } else {
+        rollBtn.disabled = State.hasRolled;
+        endBtn.disabled = !State.hasRolled;
+        const tile = BOARD_TILES[active.pos];
+        const st = State.tileState[active.pos];
+        if (State.hasRolled && tile.type === 'station') {
+          if (st.owner === null && active.cash >= tile.price) {
+            buyBtn.disabled = false; buyBtn.textContent = `BUY (${fmtMoney(tile.price)})`;
+          } else if (st.owner === State.currentPlayerIdx && !st.mortgaged && st.level < 3 && active.cash >= Math.round(tile.price * 0.5)) {
+            buyBtn.disabled = false; buyBtn.textContent = `UPG (${fmtMoney(Math.round(tile.price * 0.5))})`;
+          } else {
+            buyBtn.disabled = true; buyBtn.textContent = 'BUY / UPGRADE';
+          }
+        } else {
+          buyBtn.disabled = true; buyBtn.textContent = 'BUY / UPGRADE';
+        }
+
+        if (State.buyout.eligible && State.buyout.chancesLeft > 0 && State.buyout.tileIdx === active.pos && st.owner !== null && st.owner !== State.currentPlayerIdx) {
+          buyoutBtn.classList.remove('hidden');
+          buyoutBtn.textContent = `🤝 BUYOUT STATION (${State.buyout.chancesLeft} LEFT)`;
+        } else {
+          buyoutBtn.classList.add('hidden');
+        }
+      }
+      selectTile(State.selectedTileIdx);
+    }
+
+    // =========================================================================
+    // TURN ENGINE
+    // =========================================================================
+    function onRollClick() {
+      if (State.isRolling || State.isMoving || State.hasRolled || State.isPaused) return;
+      resetBuyoutState();
+      State.isRolling = true;
+      AudioEngine.dice();
+      document.getElementById('die-1').classList.add('dice-rolling');
+      document.getElementById('die-2').classList.add('dice-rolling');
+      updateUI();
+
+      let ticks = 0;
+      clearInterval(State.rollInt);
+      State.rollInt = setInterval(() => {
+        renderDie('die-1', 1 + Math.floor(Math.random() * 6));
+        renderDie('die-2', 1 + Math.floor(Math.random() * 6));
+        if (++ticks >= 8) {
+          clearInterval(State.rollInt); State.rollInt = null;
+          document.getElementById('die-1').classList.remove('dice-rolling');
+          document.getElementById('die-2').classList.remove('dice-rolling');
+          const d1 = 1 + Math.floor(Math.random() * 6);
+          const d2 = 1 + Math.floor(Math.random() * 6);
+          const total = d1 + d2;
+          const isSurge = d1 === d2 || total === 7;
+          renderDie('die-1', d1, isSurge); renderDie('die-2', d2, isSurge);
+          State.isRolling = false;
+          State.hasRolled = d1 !== d2;
+          const p = State.players[State.currentPlayerIdx];
+          logEvent(`${p.name} rolled ${total} (${d1}+${d2})${d1===d2 ? ' — DOUBLES!' : isSurge ? ' [2× SURGE]' : ''}.`, 'text-amber-200');
+          showToast(`${p.name} rolled ${total}!${isSurge ? ' 2× SURGE!' : ''}`);
+          moveSteps(p, State.currentPlayerIdx, total, isSurge);
+        }
+      }, 60);
+    }
+
+    function moveSteps(p, pIdx, steps, isSurge) {
+      State.isMoving = true;
+      let rem = steps;
+      const passEarnings = {};
+      clearInterval(State.moveInt);
+      State.moveInt = setInterval(() => {
+        p.pos = (p.pos + 1) % 32;
+        AudioEngine.step();
+        if (p.pos === 0) {
+          const bonus = getTerminusBonus(pIdx);
+          p.cash += bonus;
+          recordTransaction(p.name, 'Terminus Rush Bonus', bonus);
+          AudioEngine.go();
+          showToast(`${p.name} Terminus Rush +${fmtMoney(bonus)}!`, '#4ade80');
+          logEvent(`${p.name} passed Terminus Rush (+${fmtMoney(bonus)}).`, 'text-emerald-300');
+        }
+        if (rem > 1) {
+          const st = State.tileState[p.pos];
+          const tile = BOARD_TILES[p.pos];
+          if (tile.type === 'station' && st.owner !== null && st.owner !== pIdx && !st.mortgaged) {
+            const fare = Math.max(2, Math.round(tile.fare * 0.5 * (st.level + 1)));
+            const already = passEarnings[st.owner] || 0;
+            if (already < 60) {
+              const grant = Math.min(60 - already, fare);
+              State.players[st.owner].cash += grant;
+              passEarnings[st.owner] = already + grant;
+            }
+          }
+        }
+        renderBoardTokens();
+        if (--rem <= 0) {
+          clearInterval(State.moveInt); State.moveInt = null; State.isMoving = false;
+          const entries = Object.entries(passEarnings);
+          if (entries.length) {
+            entries.forEach(([o, amt]) => recordTransaction(State.players[Number(o)].name, 'Transfer Bonus', amt));
+            logEvent(`Transfer Bonuses: ${entries.map(([o, amt]) => `P${Number(o)+1} +${fmtMoney(amt)}`).join(', ')}.`, 'text-cyan-200');
+          }
+          handleLanding(p, pIdx, steps, isSurge);
+        }
+      }, 150);
+    }
+
+    function handleLanding(p, pIdx, roll, isSurge) {
+      const tile = BOARD_TILES[p.pos];
+      const st = State.tileState[p.pos];
+      State.selectedTileIdx = p.pos;
+      resetBuyoutState();
+
+      if (tile.type === 'station' && st.owner !== null) {
+        if (st.mortgaged) {
+          logEvent(`${tile.name} is mortgaged — zero revenue generated.`, 'text-slate-400 italic');
+          showToast('Mortgaged Station: Zero Revenue', '#94a3b8');
+        } else if (st.owner === pIdx) {
+          const rev = calculateStationRevenue(p.pos, roll, isSurge);
+          p.cash += rev;
+          const monoTag = hasLineMonopoly(pIdx, tile.line) ? ' [2× MONOPOLY]' : '';
+          recordTransaction(p.name, `Own Station Revenue (${tile.name})${monoTag}`, rev);
+          AudioEngine.buy();
+          showToast(`+${fmtMoney(rev)} Revenue (100%)!`, '#4ade80');
+          logEvent(`${p.name} collected 100% revenue (${fmtMoney(rev)}) at own station ${tile.name}${monoTag}.`, 'text-emerald-300');
+        } else {
+          const owner = State.players[st.owner];
+          if (owner && !owner.bankrupt) {
+            const totalRev = calculateStationRevenue(p.pos, roll, isSurge);
+            const split = SHARED_REVENUE_SPLIT[st.level] || SHARED_REVENUE_SPLIT[0];
+            const ownerShare = Math.round(totalRev * split.owner);
+            const visitorShare = totalRev - ownerShare;
+            const pctStr = `${Math.round(split.owner * 100)}/${Math.round(split.visitor * 100)}`;
+
+            owner.cash += ownerShare;
+            p.cash += visitorShare;
+            recordTransaction(owner.name, `Shared Rev (${pctStr}) at ${tile.name}`, ownerShare);
+            recordTransaction(p.name, `Shared Rev (${pctStr}) at ${tile.name}`, visitorShare);
+            AudioEngine.buy();
+            showToast(`Shared ${pctStr}: Owner +${fmtMoney(ownerShare)} / You +${fmtMoney(visitorShare)}`, '#38bdf8');
+            logEvent(`Shared Revenue (${pctStr}) at ${tile.name}: ${owner.name} +${fmtMoney(ownerShare)}, ${p.name} +${fmtMoney(visitorShare)}.`, 'text-cyan-300');
+
+            if (!p.bankrupt) {
+              State.buyout = { eligible: true, tileIdx: p.pos, ownerIdx: st.owner, chancesLeft: 3, dealType: 'cash', selectedPropertyId: null, pendingOffer: null };
+              if (p.isHuman) logEvent(`Buyout available: ${p.name} may make up to 3 offers for ${tile.name}.`, 'text-amber-300');
+            }
+          }
+        }
+      } else if (tile.type === 'penalty') {
+        p.cash -= tile.amount; State.faresPool += tile.amount;
+        recordTransaction(p.name, 'Signal Failure Fine', -tile.amount);
+        AudioEngine.pay();
+        showToast(`Signal Failure! -${fmtMoney(tile.amount)}`, '#f87171');
+        logEvent(`${p.name} hit Signal Failure (-${fmtMoney(tile.amount)}).`, 'text-rose-300');
+        checkBankruptcy(p, pIdx);
+      } else if (tile.type === 'jackpot') {
+        const prize = State.faresPool;
+        p.cash += prize;
+        recordTransaction(p.name, 'Fares Pool Jackpot!', prize);
+        showToast(`JACKPOT! +${fmtMoney(prize)}!`, '#38bdf8');
+        logEvent(`${p.name} won the ${fmtMoney(prize)} Jackpot!`, 'text-cyan-300');
+        State.faresPool = 0; AudioEngine.go();
+      } else if (tile.type === 'audit') {
+        const fine = getInspectorAuditFine(pIdx);
+        p.cash -= fine; State.faresPool += fine;
+        recordTransaction(p.name, 'Inspector Audit Fine', -fine);
+        AudioEngine.pay();
+        showToast(`Inspector Audit! -${fmtMoney(fine)}`, '#fb923c');
+        logEvent(`${p.name} paid ${fmtMoney(fine)} Inspector Audit.`, 'text-orange-300');
+        checkBankruptcy(p, pIdx);
+      } else if (tile.type === 'bonus') {
+        drawTransitCard(p, pIdx);
+      }
+      if (roll === 7 && tile.type === 'station' && !p.bankrupt) drawTransitCard(p, pIdx);
+
+      updateUI();
+      autoSaveIfEnabled();
+      if (State.gameMode === 'online') OnlineLobby.pushGameState();
+
+      if (!p.isHuman && !p.bankrupt) {
+        const reserve = p.aiDiff === 'hard' ? 200 : p.aiDiff === 'medium' ? 110 : 30;
+        scheduleAI(() => {
+          if (tile.type === 'station' && st.owner === null && p.cash - tile.price >= reserve) onBuyOrUpgrade();
+          else if (tile.type === 'station' && st.owner === pIdx && !st.mortgaged && st.level < 3 && p.cash - Math.round(tile.price * 0.5) >= reserve + 60) onBuyOrUpgrade();
+          scheduleAI(() => {
+            if (!State.hasRolled && !p.bankrupt) onRollClick();
+            else onEndTurn();
+          }, 550);
+        }, 650);
+      }
+    }
+
+    function onBuyOrUpgrade() {
+      const pIdx = State.currentPlayerIdx;
+      const p = State.players[pIdx];
+      const tile = BOARD_TILES[p.pos];
+      const st = State.tileState[p.pos];
+      if (tile.type !== 'station') return;
+      if (st.owner === null && p.cash >= tile.price) {
+        p.cash -= tile.price; st.owner = pIdx; st.level = 0;
+        recordTransaction(p.name, `Bought ${tile.name}`, -tile.price);
+        AudioEngine.buy();
+        logEvent(`${p.name} bought ${tile.name} (${fmtMoney(tile.price)}).`, 'text-emerald-300');
+      } else if (st.owner === pIdx && !st.mortgaged && st.level < 3) {
+        const c = Math.round(tile.price * 0.5);
+        if (p.cash >= c) {
+          p.cash -= c; st.level++;
+          recordTransaction(p.name, `Upgraded ${tile.name} (Lv ${st.level})`, -c);
+          AudioEngine.buy();
+          logEvent(`${p.name} upgraded ${tile.name} to Lv ${st.level}.`, 'text-amber-300');
+        }
+      }
+      updateUI();
+      autoSaveIfEnabled();
+      if (State.gameMode === 'online') OnlineLobby.pushGameState();
+    }
+
+    function onMortgageSelected() {
+      const pIdx = State.currentPlayerIdx, p = State.players[pIdx];
+      const tile = BOARD_TILES[State.selectedTileIdx], st = State.tileState[State.selectedTileIdx];
+      if (st.owner === pIdx && !st.mortgaged && st.level === 0) {
+        const val = Math.floor(tile.price * 0.5);
+        st.mortgaged = true; p.cash += val;
+        recordTransaction(p.name, `Mortgaged ${tile.name}`, val);
+        AudioEngine.pay(); updateUI(); autoSaveIfEnabled();
+        if (State.gameMode === 'online') OnlineLobby.pushGameState();
+      }
+    }
+
+    function onUnmortgageSelected() {
+      const pIdx = State.currentPlayerIdx, p = State.players[pIdx];
+      const tile = BOARD_TILES[State.selectedTileIdx], st = State.tileState[State.selectedTileIdx];
+      const cost = Math.ceil(tile.price * 0.55);
+      if (st.owner === pIdx && st.mortgaged && p.cash >= cost) {
+        st.mortgaged = false; p.cash -= cost;
+        recordTransaction(p.name, `Unmortgaged ${tile.name}`, -cost);
+        AudioEngine.buy(); updateUI(); autoSaveIfEnabled();
+        if (State.gameMode === 'online') OnlineLobby.pushGameState();
+      }
+    }
+
+    function onEndTurn() {
+      if (State.isRolling || State.isMoving || !State.gameStarted) return;
+      clearScheduledAI();
+      resetBuyoutState();
+      State.hasRolled = false;
+      State.timerSeconds = 45;
+      document.getElementById('hud-timer').textContent = '0:45';
+      let loops = 0, newRound = false;
+      do {
+        State.currentPlayerIdx = (State.currentPlayerIdx + 1) % State.players.length;
+        if (State.currentPlayerIdx === 0) newRound = true;
+        loops++;
+      } while (State.players[State.currentPlayerIdx].bankrupt && loops < State.players.length + 1);
+
+      if (newRound) {
+        State.previousRoundStatement = [...State.currentRoundStatement];
+        State.currentRoundStatement = [];
+        State.round++;
+        if (SetupConfig.roundLimit > 0 && State.round > SetupConfig.roundLimit) {
+          State.round = SetupConfig.roundLimit;
+          updateUI();
+          endGameByRoundLimit();
+          return;
+        }
+        logEvent(`--- Round ${State.round} Started (Bank Statement Renewed) ---`, 'text-amber-300 font-semibold');
+      }
+
+      updateUI();
+      autoSaveIfEnabled();
+      if (State.gameMode === 'online') OnlineLobby.pushGameState();
+      const next = State.players[State.currentPlayerIdx];
+      if (next && !next.isHuman && !next.bankrupt) {
+        scheduleAI(() => onRollClick(), 700);
+      }
+    }
+
+    // =========================================================================
+    // SETTINGS & MODALS
+    // =========================================================================
+    function updateSettingsButtons() {
+      const sfx = document.getElementById('settings-sfx-btn');
+      if (sfx) sfx.textContent = AudioEngine.isEnabled() ? 'ON' : 'OFF';
+      const anim = document.getElementById('settings-anim-btn');
+      if (anim) anim.textContent = SetupConfig.centerAnim ? 'ON' : 'OFF';
+      const fs = document.getElementById('settings-fs-btn');
+      if (fs) fs.textContent = document.fullscreenElement ? 'EXIT' : 'ENTER';
+      const as = document.getElementById('settings-autosave-btn');
+      if (as) as.textContent = SetupConfig.autoSave ? 'ON' : 'OFF';
+    }
+
+    function togglePause() {
+      if (!State.gameStarted) return;
+      State.isPaused = !State.isPaused;
+      document.getElementById('btn-pause').textContent = State.isPaused ? 'RESUME' : 'PAUSE';
+      updateUI();
+    }
+
+    function toggleSound() { AudioEngine.toggle(); updateSettingsButtons(); saveGameToStorage(false); }
+
+    function toggleAutoSave() {
+      SetupConfig.autoSave = !SetupConfig.autoSave;
+      updateSettingsButtons();
+      setSettingsStatus(`Auto-Save ${SetupConfig.autoSave ? 'Enabled' : 'Disabled'}`);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+      setTimeout(updateSettingsButtons, 150);
+    }
+
+    function openSettingsModal() { updateSettingsButtons(); openModal('settings-modal'); }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function restartGame() {
+      clearInterval(State.timerInt); clearInterval(State.rollInt); clearInterval(State.moveInt); clearScheduledAI();
+      resetBuyoutState();
+      State.gameStarted = false; State.isPaused = false; State.isRolling = false; State.isMoving = false; State.hasRolled = false;
+      State.timerSeconds = 45;
+      document.getElementById('hud-timer').textContent = '0:45';
+      document.getElementById('btn-pause').textContent = 'PAUSE';
+      ['gameover-modal','info-modal','settings-modal','bank-modal','portfolio-modal','buyout-modal','card-modal'].forEach(closeModal);
+      document.getElementById('setup-modal').classList.remove('hidden');
+      refreshLastSaveButton();
+      renderSetupRoster();
+      OnlineLobby.updateStatusUI();
+      initState();
+      updateUI();
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'p' || e.key === 'P') { togglePause(); return; }
+      if (e.key === 'b' || e.key === 'B') {
+        if (!document.getElementById('bank-modal').classList.contains('hidden')) closeBankStatement();
+        else openBankStatement();
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (!document.getElementById('bank-modal').classList.contains('hidden')) closeBankStatement();
+        ['info-modal','settings-modal','portfolio-modal','buyout-modal','card-modal'].forEach(closeModal);
+        return;
+      }
+      if (isAnyOverlayOpen()) return;
+      if (e.code === 'Space' || e.key === 'r' || e.key === 'R') { e.preventDefault(); onRollClick(); }
+      if (e.key === 'e' || e.key === 'E') onEndTurn();
+    });
+
+    document.addEventListener('fullscreenchange', updateSettingsButtons);
+
+    window.onload = () => {
+      try {
+        const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+        if (prefs) {
+          if (CURRENCIES[prefs.currency]) SetupConfig.currency = prefs.currency;
+          if (DIFFICULTY_LEVELS[prefs.difficulty]) SetupConfig.difficulty = prefs.difficulty;
+          if (prefs.roundLimit !== undefined) SetupConfig.roundLimit = Number(prefs.roundLimit);
+          if (prefs.autoSave !== undefined) SetupConfig.autoSave = !!prefs.autoSave;
+          if (prefs.centerAnim !== undefined) SetupConfig.centerAnim = !!prefs.centerAnim;
+          if (prefs.sfx !== undefined) AudioEngine.setEnabled(!!prefs.sfx);
+        }
+      } catch (e) {}
+
+      loadOnlineImages();
+      initState();
+      buildBoardDOM();
+      setCurrency(SetupConfig.currency);
+      setDifficulty(SetupConfig.difficulty);
+      setRoundLimit(SetupConfig.roundLimit);
+      renderHumanCountPicker();
+      renderAiCountPicker();
+      updateModeLabels();
+      renderSetupRoster();
+      refreshLastSaveButton();
+      updateSettingsButtons();
+      renderDie('die-1', 4); renderDie('die-2', 3);
+      logEvent('Welcome to Metropoly Ridership Edition!', 'text-amber-300');
+      updateUI();
+      startWelcomeAutoBoot();
+    };
+  </script>
+</body>
+</html>
