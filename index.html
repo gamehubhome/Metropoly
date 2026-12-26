@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="METROPOLY – Double-8 Underground Transit Board Game featuring London & New York stations, WebGL2 leather table, shared revenue economy, and AI opponents." />
+  <meta name="theme-color" content="#0b241a" />
+  <meta property="og:title" content="METROPOLY – Underground Transit Board Game" />
+  <meta property="og:description" content="Play the Double-8 Edition underground transit board game with London & New York stations." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23102b20' stroke='%23e5b95c' stroke-width='6'/%3E%3Ctext x='50' y='64' text-anchor='middle' fill='%23fde68a' font-family='Georgia,serif' font-size='48' font-weight='bold'%3EM%3C/text%3E%3C/svg%3E" />
   <title>METROPOLY – Underground Transit Board Game (London &amp; New York)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,8 +24,34 @@
       --cream: #f4eee1;
     }
 
-    * { box-sizing: border-box; user-select: none; }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      scrollbar-width: thin;
+      scrollbar-color: #c9973e #0b1f16;
+    }
     .selectable-text, #event-log, #event-log *, input, textarea, select { user-select: text; }
+
+    /* Global Smoother Scrolling */
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .smooth-scroll,
+    #player-list,
+    #event-log,
+    #right-panel,
+    #buyout-property-list,
+    #station-editor-panel,
+    .screen-overlay > div,
+    #bank-modal .overflow-y-auto,
+    #portfolio-list,
+    #info-modal .overflow-y-auto {
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
 
     body {
       margin: 0;
@@ -33,6 +65,8 @@
       display: flex;
       flex-direction: column;
       position: relative;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
     }
 
     #leather-bg-canvas {
@@ -53,23 +87,46 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
     }
 
+    /* Smooth Screen & Modal Transitions */
     #welcome-screen {
-      transition: opacity 0.6s ease, visibility 0.6s ease;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #welcome-screen.fade-out {
       opacity: 0;
       visibility: hidden;
+      transform: scale(1.03);
       pointer-events: none;
     }
+
+    .screen-overlay {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .screen-overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .screen-overlay > div {
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .screen-overlay.is-open > div {
+      transform: translateY(0) scale(1);
+    }
+
     @keyframes bootProgress {
       from { width: 0%; }
       to { width: 100%; }
     }
     .boot-bar-fill {
-      animation: bootProgress 6s linear forwards;
+      animation: bootProgress 5s linear forwards;
     }
 
     .brass-panel {
@@ -78,7 +135,7 @@
       box-shadow:
         inset 0 1px 0 rgba(255, 246, 209, 0.35),
         inset 0 -3px 8px rgba(0, 0, 0, 0.72),
-        0 8px 24px rgba(0, 0, 0, 0.7);
+        0 8px 20px rgba(0, 0, 0, 0.65);
       border-radius: 10px;
     }
 
@@ -93,7 +150,7 @@
       background: linear-gradient(180deg, #fff6d1 0%, #e5b95c 52%, #a87421 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.9));
+      text-shadow: 0 2px 3px rgba(0,0,0,0.65);
     }
 
     .header-stripe {
@@ -102,20 +159,20 @@
     }
 
     .player-card {
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
       position: relative;
       border-radius: 8px;
     }
     .player-card.active-turn {
-      box-shadow: 0 0 18px rgba(244, 214, 140, 0.75), 0 0 0 2px #fde68a;
-      transform: scale(1.02);
+      box-shadow: 0 0 14px rgba(244, 214, 140, 0.65), 0 0 0 2px #fde68a;
+      transform: scale(1.015);
     }
 
     .btn-roll {
       background: linear-gradient(180deg, #52c46b 0%, #2f8e46 55%, #1d642e 100%);
       border: 2px solid #9df0ae;
       box-shadow: 0 4px 0 #13441f, 0 6px 14px rgba(0,0,0,0.5);
-      transition: all 0.12s ease;
+      transition: transform 0.12s ease, filter 0.12s ease;
     }
     .btn-roll:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
     .btn-roll:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #13441f; }
@@ -126,7 +183,7 @@
       color: #161f26;
       border: 1px solid #fff2c2;
       box-shadow: 0 2px 0 #5c4110, 0 3px 8px rgba(0,0,0,0.4);
-      transition: all 0.12s ease;
+      transition: transform 0.12s ease, filter 0.12s ease;
     }
     .btn-brass:hover:not(:disabled) { filter: brightness(1.08); }
     .btn-brass:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 #5c4110; }
@@ -137,7 +194,7 @@
       color: #ffe4e6;
       border: 1px solid #fda4af;
       box-shadow: 0 2px 0 #4c0519, 0 3px 8px rgba(0,0,0,0.4);
-      transition: all 0.12s ease;
+      transition: transform 0.12s ease, filter 0.12s ease;
     }
     .btn-override:hover { filter: brightness(1.12); }
     .btn-override:active { transform: translateY(1px); box-shadow: 0 1px 0 #4c0519; }
@@ -180,13 +237,12 @@
       gap: 2px;
       position: relative;
       transform-style: preserve-3d;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
     }
     .die.surge-glow {
       border-color: #fde047;
       box-shadow:
-        0 0 16px rgba(253, 224, 71, 0.92),
-        0 0 6px rgba(255, 247, 214, 0.7),
+        0 0 14px rgba(253, 224, 71, 0.85),
         inset 0 1.5px 3px rgba(255, 255, 255, 0.55);
     }
     .pip {
@@ -194,7 +250,7 @@
       height: 6.5px;
       background: radial-gradient(circle at 32% 30%, #ffffff 0%, #fff2b8 28%, #e5b95c 62%, #8d6118 100%);
       border-radius: 50%;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.9), 0 0 4px rgba(244, 214, 140, 0.65);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.9);
       align-self: center;
       justify-self: center;
     }
@@ -212,11 +268,11 @@
       background: linear-gradient(90deg, rgba(11, 29, 21, 0.96) 0%, rgba(20, 48, 36, 0.96) 50%, rgba(11, 29, 21, 0.96) 100%);
       border: 1px solid rgba(244, 214, 140, 0.48);
       box-shadow: inset 0 1px 0 rgba(255, 246, 209, 0.2), 0 2px 6px rgba(0,0,0,0.45);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.2s ease;
     }
     .turn-status-pill.doubles-active {
       border-color: #fde047;
-      box-shadow: 0 0 12px rgba(253, 224, 71, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      box-shadow: 0 0 10px rgba(253, 224, 71, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
 
     .transit-card-art {
@@ -235,6 +291,69 @@
       pointer-events: none;
     }
 
+    /* Vintage Underground Train Ticket Styling for Station Deeds */
+    .train-ticket {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(140, 98, 32, 0.03) 0px,
+          rgba(140, 98, 32, 0.03) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(155deg, #fdf8ec 0%, #efe4c8 55%, #e2d1ab 100%);
+      border: 2px solid #c9973e;
+      box-shadow: inset 0 0 14px rgba(140, 98, 32, 0.2), 0 6px 18px rgba(0, 0, 0, 0.55);
+      position: relative;
+      overflow: hidden;
+    }
+    .train-ticket::before,
+    .train-ticket::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #0b1f16;
+      border: 1.5px solid #c9973e;
+      top: 72%;
+      transform: translateY(-50%);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .train-ticket::before { left: -8px; }
+    .train-ticket::after { right: -8px; }
+    .ticket-perforation {
+      border-top: 1.5px dashed rgba(140, 98, 32, 0.58);
+      position: relative;
+    }
+    .ticket-barcode {
+      height: 12px;
+      width: 100%;
+      border-radius: 2px;
+      opacity: 0.72;
+      background: repeating-linear-gradient(
+        90deg,
+        #1a2229 0px, #1a2229 2px,
+        transparent 2px, transparent 4px,
+        #1a2229 4px, #1a2229 5px,
+        transparent 5px, transparent 8px,
+        #1a2229 8px, #1a2229 11px,
+        transparent 11px, transparent 13px
+      );
+    }
+    .ticket-stamp {
+      display: inline-block;
+      font-family: 'Oswald', sans-serif;
+      font-size: 7px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 3px;
+      background: rgba(0, 0, 0, 0.18);
+    }
+
     .rule-card {
       background: linear-gradient(180deg, rgba(16, 28, 39, 0.92) 0%, rgba(10, 18, 26, 0.96) 100%);
       border: 1px solid rgba(201, 151, 62, 0.38);
@@ -243,9 +362,7 @@
       box-shadow: inset 0 1px 0 rgba(255, 246, 209, 0.12), 0 4px 12px rgba(0, 0, 0, 0.35);
     }
 
-    /* =========================================================================
-       RESPONSIVE UNCLIPPED DOUBLE-8 (QUATREFOIL) BOARD CONTAINER (ENLARGED)
-       ========================================================================= */
+    /* Responsive Unclipped Double-8 (Quatrefoil) Board Container */
     #board-frame {
       position: relative;
       aspect-ratio: 1 / 1;
@@ -259,7 +376,6 @@
       transform: scale(1.0);
       transform-origin: center center;
       transition: transform 0.25s ease, max-height 0.25s ease;
-      filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.88));
     }
 
     #double8-svg {
@@ -273,22 +389,22 @@
 
     .d8-tile {
       cursor: pointer;
-      transition: filter 0.16s ease;
     }
     .d8-tile:hover .d8-tile-bg {
-      filter: brightness(1.09);
+      filter: brightness(1.08);
     }
     .d8-tile.selected .d8-tile-bg {
       stroke: #fde047 !important;
       stroke-width: 3.6px !important;
-      filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.95));
     }
-    @keyframes activeTilePulse {
-      0%, 100% { filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.55)); }
-      50% { filter: drop-shadow(0 0 12px rgba(253, 224, 71, 0.95)); }
+    @keyframes activeTileOpacityPulse {
+      0%, 100% { opacity: 0.9; }
+      50% { opacity: 1; }
     }
     .d8-tile.active-tile .d8-tile-bg {
-      animation: activeTilePulse 1.6s ease-in-out infinite;
+      stroke: #facc15 !important;
+      stroke-width: 3.2px !important;
+      animation: activeTileOpacityPulse 1.6s ease-in-out infinite;
     }
 
     /* Center Station Animation framed inside the Double-8 Quatrefoil */
@@ -305,33 +421,30 @@
       box-shadow:
         0 0 0 3px #14100b,
         0 0 0 6px #8c6220,
-        0 0 32px rgba(0, 0, 0, 0.9),
+        0 0 28px rgba(0, 0, 0, 0.85),
         inset 0 0 28px rgba(0, 0, 0, 0.85);
       background: #141210;
       z-index: 12;
-      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+      transition: border-color 0.25s ease;
     }
-    @keyframes surgeAuraPulse {
-      0%, 100% {
-        box-shadow:
-          0 0 0 3px #14100b,
-          0 0 0 6px #facc15,
-          0 0 28px rgba(250, 204, 21, 0.72),
-          0 0 54px rgba(244, 214, 140, 0.45),
-          inset 0 0 28px rgba(0, 0, 0, 0.85);
-      }
-      50% {
-        box-shadow:
-          0 0 0 3px #14100b,
-          0 0 0 8px #fef08a,
-          0 0 42px rgba(253, 224, 71, 0.98),
-          0 0 74px rgba(245, 158, 11, 0.65),
-          inset 0 0 28px rgba(0, 0, 0, 0.85);
-      }
+    @keyframes surgeOpacityPulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
     }
     #center-image-container.surge-aura {
       border-color: #fde047;
-      animation: surgeAuraPulse 1.3s ease-in-out infinite;
+    }
+    #center-image-container::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 6px solid rgba(253, 224, 71, 0.85);
+      pointer-events: none;
+      opacity: 0;
+    }
+    #center-image-container.surge-aura::after {
+      animation: surgeOpacityPulse 1.2s ease-in-out infinite;
     }
     #center-station-img {
       width: 100%;
@@ -339,23 +452,20 @@
       object-fit: cover;
       object-position: center;
       display: block;
-      filter: contrast(1.08) saturate(1.1);
     }
     .center-vignette {
       position: absolute;
       inset: 0;
       pointer-events: none;
       background: radial-gradient(circle at 50% 50%, transparent 56%, rgba(10, 14, 18, 0.65) 100%);
-      box-shadow: inset 0 0 26px rgba(0,0,0,0.75);
     }
 
     #btn-toggle-anim {
-      background: rgba(13, 22, 30, 0.84);
-      backdrop-filter: blur(4px);
+      background: rgba(13, 22, 30, 0.9);
       border: 1.5px solid #e5b95c;
       color: #fff2c6;
       box-shadow: 0 3px 10px rgba(0,0,0,0.65);
-      transition: all 0.16s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease;
     }
     #btn-toggle-anim:hover {
       background: rgba(25, 41, 56, 0.96);
@@ -379,24 +489,24 @@
       height: 26px;
       border-radius: 50%;
       border: 2.5px solid #fff8e7;
-      box-shadow: 0 3px 9px rgba(0,0,0,0.88), inset 0 1px 2px rgba(255,255,255,0.65);
+      box-shadow: 0 3px 9px rgba(0,0,0,0.88);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 13px;
       line-height: 1;
       transform: translate(-50%, -50%);
-      transition: left 0.18s cubic-bezier(0.22, 1, 0.36, 1), top 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.18s ease;
+      transition: left 0.16s cubic-bezier(0.22, 1, 0.36, 1), top 0.16s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s ease;
       pointer-events: none;
       will-change: left, top, transform;
     }
     @keyframes tokenBounce {
       0%, 100% { transform: translate(-50%, -50%) scale(1.06); }
-      50% { transform: translate(-50%, -68%) scale(1.18); }
+      50% { transform: translate(-50%, -66%) scale(1.16); }
     }
     .board-token.active-tok {
-      animation: tokenBounce 0.95s ease-in-out infinite;
-      box-shadow: 0 0 15px #fde047, 0 4px 10px rgba(0,0,0,0.92);
+      animation: tokenBounce 1s ease-in-out infinite;
+      box-shadow: 0 0 12px #fde047, 0 4px 10px rgba(0,0,0,0.92);
       z-index: 30;
     }
     @keyframes tokenLandBounce {
@@ -448,10 +558,32 @@
     }
     .card-flip-in { animation: cardFlipIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-    * { scrollbar-width: thin; scrollbar-color: #c9973e #0b1f16; }
+    /* Compact Deed Card & Enlarged Spinning Animation */
+    #deed-card-compact {
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    #deed-card-compact:hover {
+      transform: scale(1.02);
+      box-shadow: inset 0 0 14px rgba(140, 98, 32, 0.25), 0 8px 20px rgba(0, 0, 0, 0.65);
+    }
+    #deed-card-compact:active {
+      transform: scale(0.98);
+    }
+    @keyframes deedSpinEnlarge {
+      0%   { transform: perspective(900px) rotateY(-180deg) scale(0.45); opacity: 0; }
+      60%  { transform: perspective(900px) rotateY(14deg) scale(1.04); opacity: 1; }
+      100% { transform: perspective(900px) rotateY(0deg) scale(1); opacity: 1; }
+    }
+    #deed-modal.is-open #deed-modal-card {
+      animation: deedSpinEnlarge 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transform-style: preserve-3d;
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0b1f16; }
-    ::-webkit-scrollbar-thumb { background: #c9973e; border-radius: 4px; }
+    ::-webkit-scrollbar-track { background: #0b1f16; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #e5c16c, #c9973e); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #fde68a; }
 
     @media (orientation: portrait), (max-width: 900px) {
       body {
@@ -524,10 +656,13 @@
 </head>
 <body class="p-1.5 gap-1.5">
 
-  <!-- PHOTOREALISTIC WEBGL2 DEEP GREEN LEATHER BACKGROUND -->
+  <!-- SHARED GLOBAL SVG GRAPHICS LIBRARY (Injected by MetropolyGFX.mountGlobalDefs) -->
+  <svg id="metropoly-gfx-defs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;" aria-hidden="true"></svg>
+
+  <!-- PHOTOREALISTIC WEBGL2 DEEP GREEN LEATHER BACKGROUND (BAKED ONCE FOR 0% IDLE GPU) -->
   <canvas id="leather-bg-canvas" aria-hidden="true"></canvas>
 
-  <!-- WELCOME SCREEN (6-Second Auto-Boot to Setup Screen) -->
+  <!-- WELCOME SCREEN (Exact 5-Second Auto-Boot to Setup Screen) -->
   <div id="welcome-screen" class="fixed inset-0 z-[100] bg-[#040e0a] flex items-center justify-center overflow-hidden">
     <img
       id="welcome-img"
@@ -540,10 +675,10 @@
     <div class="absolute top-6 left-1/2 -translate-x-1/2 z-10 metropoly-badge" data-badge-size="108"></div>
 
     <div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-md z-10 flex flex-col items-center gap-2">
-      <div class="brass-panel w-full px-4 py-2.5 flex flex-col gap-1.5 backdrop-blur-sm bg-[#091812]/85">
+      <div class="brass-panel w-full px-4 py-2.5 flex flex-col gap-1.5 bg-[#091812]/90">
         <div class="flex items-center justify-between text-[11px] font-hud tracking-widest uppercase">
           <span class="text-amber-200">Loading Metropoly&hellip;</span>
-          <span id="welcome-countdown" class="text-emerald-300 font-bold">Auto-starting in 6s</span>
+          <span id="welcome-countdown" class="text-emerald-300 font-bold">Auto-starting in 5s</span>
         </div>
         <div class="w-full h-2 bg-[#040e0a] rounded-full overflow-hidden border border-amber-500/40">
           <div class="boot-bar-fill h-full rounded-full" style="background: linear-gradient(90deg, #c9973e 0%, #fde68a 60%, #4ade80 100%);"></div>
@@ -553,6 +688,10 @@
         Skip to Setup &rarr;
       </button>
     </div>
+
+    <button id="welcome-fs-btn" type="button" onclick="toggleFullscreen()" class="btn-brass absolute top-4 right-4 z-20 px-3 py-1 rounded-full font-hud text-[11px] tracking-widest uppercase shadow-lg">
+      ⛶ Fullscreen
+    </button>
   </div>
 
   <!-- TOP ART-DECO HEADER BAR -->
@@ -609,7 +748,7 @@
         <div class="text-center font-hud text-xs tracking-[0.18em] text-amber-200 uppercase border-b border-amber-500/40 pb-1">
           Transit Operators
         </div>
-        <div id="player-list" class="flex flex-col gap-1.5 overflow-y-auto flex-1 pr-0.5"></div>
+        <div id="player-list" class="smooth-scroll flex flex-col gap-1.5 overflow-y-auto flex-1 pr-0.5"></div>
       </div>
 
       <div id="event-log-panel" class="brass-panel p-2 h-[155px] shrink-0 flex flex-col">
@@ -617,10 +756,10 @@
           Transit Event Log
         </div>
         <div class="flex gap-1.5 flex-1 min-h-0">
-          <div id="event-log" class="flex-1 bg-[#07130e] border border-amber-500/25 rounded p-1.5 overflow-y-auto text-[10px] leading-snug text-slate-200 space-y-1"></div>
+          <div id="event-log" class="smooth-scroll flex-1 bg-[#07130e] border border-amber-500/25 rounded p-1.5 overflow-y-auto text-[10px] leading-snug text-slate-200 space-y-1"></div>
           <div onclick="showLastCardPopup()" class="w-[68px] shrink-0 transit-card-art text-[#1a2229] rounded-md p-1 flex flex-col items-center justify-center text-center cursor-pointer hover:brightness-105 transition" title="Click to inspect last Transit Card">
             <div class="text-[6px] font-extrabold tracking-widest bg-[#101b24] text-amber-200 px-1 py-0.5 rounded uppercase border border-amber-500/60">Transit Card</div>
-            <div class="text-lg my-0.5 drop-shadow" id="last-card-icon">⚡</div>
+            <div class="text-lg my-0.5" id="last-card-icon">⚡</div>
             <div class="font-hud text-[8px] leading-tight uppercase font-bold text-[#101b24]" id="last-card-title">Express Surge</div>
             <div class="text-[8.5px] font-extrabold text-emerald-800 mt-0.5" id="last-card-val">+£150</div>
           </div>
@@ -665,28 +804,32 @@
     </section>
 
     <!-- RIGHT COLUMN: DEED CARD, CONTROL CONSOLE & CORNERS -->
-    <aside id="right-panel" class="w-[220px] xl:w-[238px] shrink-0 flex flex-col gap-1.5 min-h-0 overflow-y-auto pr-0.5 z-20">
+    <aside id="right-panel" class="smooth-scroll w-[220px] xl:w-[238px] shrink-0 flex flex-col gap-1.5 min-h-0 overflow-y-auto pr-0.5 z-20">
       <div class="brass-panel p-1.5 shrink-0 flex flex-col">
-        <div class="text-center font-hud text-[10px] tracking-[0.14em] text-amber-200 uppercase mb-0.5">
-          Selected Square: Deed
+        <div class="text-center font-hud text-[9.5px] tracking-[0.14em] text-amber-200 uppercase mb-0.5">
+          Station Deed <span class="text-amber-300/75 text-[8px]">(Tap to Enlarge)</span>
         </div>
-        <div class="transit-card-art text-[#17212b] rounded-lg p-2 flex flex-col">
-          <div id="deed-header" class="bg-blue-600 text-white rounded py-1 px-2 text-center shadow border border-white/25">
-            <div id="deed-name" class="font-hud text-sm sm:text-base tracking-wide leading-tight uppercase">BANK</div>
-            <div id="deed-line" class="text-[8px] sm:text-[8.5px] font-semibold tracking-widest text-white/90 uppercase">BLUE LINE &bull; #2 OF 32</div>
+        <div id="deed-card-compact" onclick="openDeedModal()" title="Tap to enlarge Station Deed" class="train-ticket text-[#17212b] rounded-lg p-1.5 flex flex-col">
+          <div id="deed-header" class="bg-blue-600 text-white rounded py-0.5 px-1.5 text-center shadow border border-white/25">
+            <div class="flex items-center justify-between gap-1">
+              <span class="ticket-stamp text-[6px]">ALL ZONES</span>
+              <span class="ticket-stamp text-[6px]" id="deed-ticket-no">TKT-002</span>
+            </div>
+            <div id="deed-name" class="font-hud text-xs sm:text-sm tracking-wide leading-tight uppercase truncate">BANK</div>
+            <div id="deed-line" class="text-[7.5px] font-semibold tracking-widest text-white/90 uppercase">BLUE LINE &bull; #2 OF 32</div>
           </div>
 
-          <div class="text-center font-hud text-sm sm:text-base text-[#121a21] mt-1 leading-tight font-bold" id="deed-rent">FARE: £3 / PAX</div>
+          <div class="text-center font-hud text-xs text-[#121a21] mt-0.5 leading-tight font-bold" id="deed-rent">FARE: £3 / PAX</div>
 
-          <div class="border-t border-amber-700/30 mt-0.5 pt-0.5 text-[10px] space-y-0.5 font-medium leading-tight" id="deed-tiers"></div>
+          <div class="border-t border-amber-700/30 mt-0.5 pt-0.5 text-[9px] space-y-0.5 font-medium leading-tight hidden" id="deed-tiers"></div>
 
-          <div class="mt-1 pt-0.5 border-t border-amber-700/30 text-center">
-            <div id="deed-owner" class="font-hud text-xs text-emerald-800 tracking-wide uppercase font-bold">FOR SALE: £120</div>
+          <div class="ticket-perforation mt-1 pt-0.5 text-center">
+            <div id="deed-owner" class="font-hud text-[10.5px] text-emerald-800 tracking-wide uppercase font-bold truncate">FOR SALE: £120</div>
           </div>
 
-          <div class="grid grid-cols-2 gap-1 mt-1">
-            <button id="btn-mortgage" onclick="onMortgageSelected()" class="btn-brass py-0.5 rounded font-hud text-[9.5px] tracking-wider uppercase">MORTGAGE</button>
-            <button id="btn-unmortgage" onclick="onUnmortgageSelected()" class="btn-brass py-0.5 rounded font-hud text-[9.5px] tracking-wider uppercase">UNMORTGAGE</button>
+          <div class="grid grid-cols-2 gap-1 mt-1" onclick="event.stopPropagation()">
+            <button id="btn-mortgage" onclick="onMortgageSelected()" class="btn-brass py-0.5 rounded font-hud text-[9px] tracking-wider uppercase">MORTGAGE</button>
+            <button id="btn-unmortgage" onclick="onUnmortgageSelected()" class="btn-brass py-0.5 rounded font-hud text-[9px] tracking-wider uppercase">UNMORTGAGE</button>
           </div>
         </div>
       </div>
@@ -762,8 +905,8 @@
   </main>
 
   <!-- STATION BUYOUT NEGOTIATION MODAL -->
-  <div id="buyout-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[68] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('buyout-modal')">
-    <div class="brass-panel max-w-lg w-full p-5 relative selectable-text flex flex-col max-h-[92dvh] overflow-y-auto">
+  <div id="buyout-modal" class="screen-overlay fixed inset-0 bg-black/80 z-[68] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('buyout-modal')">
+    <div class="brass-panel smooth-scroll max-w-lg w-full p-5 relative selectable-text flex flex-col max-h-[92dvh] overflow-y-auto">
       <button onclick="closeModal('buyout-modal')" class="brass-bevel absolute top-3 right-3 w-7 h-7 rounded-full font-bold text-sm">✕</button>
       <div class="flex items-center justify-center gap-3 border-b border-amber-500/40 pb-2.5 mb-3 pr-6">
         <div class="metropoly-badge" data-badge-size="54"></div>
@@ -807,7 +950,7 @@
 
         <div id="buyout-property-section" class="hidden bg-[#0d2219] border border-amber-500/25 rounded-lg p-3">
           <div class="text-xs font-hud tracking-wider text-amber-200 uppercase mb-1.5">Select Your Station to Trade</div>
-          <div id="buyout-property-list" class="max-h-[140px] overflow-y-auto space-y-1.5 pr-1"></div>
+          <div id="buyout-property-list" class="smooth-scroll max-h-[140px] overflow-y-auto space-y-1.5 pr-1"></div>
         </div>
 
         <div id="buyout-feedback" class="text-center text-xs min-h-[18px] font-semibold"></div>
@@ -832,7 +975,7 @@
   </div>
 
   <!-- BANK STATEMENT MODAL -->
-  <div id="bank-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[65] flex items-center justify-center p-4" onclick="if(event.target===this) closeBankStatement()">
+  <div id="bank-modal" class="screen-overlay fixed inset-0 bg-black/80 z-[65] flex items-center justify-center p-4" onclick="if(event.target===this) closeBankStatement()">
     <div class="brass-panel max-w-2xl w-full p-5 relative selectable-text flex flex-col max-h-[90dvh]">
       <button onclick="closeBankStatement()" class="brass-bevel absolute top-3 right-3 w-7 h-7 rounded-full font-bold text-sm">✕</button>
       <div class="flex flex-wrap items-center justify-between gap-2 pr-8 mb-2 border-b border-amber-500/40 pb-2">
@@ -840,16 +983,23 @@
           <div class="metropoly-badge" data-badge-size="54"></div>
           <div>
             <h3 class="font-hud text-xl sm:text-2xl text-amber-200 tracking-wider leading-none">📜 METROPOLY BANK STATEMENT</h3>
-            <div class="text-[11px] text-emerald-300 mt-1 font-semibold">Game is PAUSED while viewing &bull; Renews automatically after each round</div>
+            <div id="bank-statement-scope" class="text-[11px] text-emerald-300 mt-1 font-semibold">Game is PAUSED while viewing &bull; Renews automatically after each round</div>
           </div>
         </div>
-        <div class="flex gap-1.5">
-          <button id="tab-stmt-current" onclick="switchStatementTab('current')" class="btn-brass px-3 py-1 rounded font-hud text-xs">CURRENT ROUND</button>
-          <button id="tab-stmt-prev" onclick="switchStatementTab('prev')" class="brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100">PREV ROUND</button>
+        <div class="flex flex-col items-end gap-1.5">
+          <div class="flex gap-1.5">
+            <button id="tab-stmt-current" onclick="switchStatementTab('current')" class="btn-brass px-3 py-1 rounded font-hud text-xs">CURRENT ROUND</button>
+            <button id="tab-stmt-prev" onclick="switchStatementTab('prev')" class="brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100">PREV ROUND</button>
+          </div>
+          <div class="flex gap-1">
+            <button id="filter-stmt-all" onclick="switchStatementFilter('all')" class="btn-brass px-2.5 py-0.5 rounded font-hud text-[10px]">ALL</button>
+            <button id="filter-stmt-in" onclick="switchStatementFilter('in')" class="brass-panel px-2.5 py-0.5 rounded font-hud text-[10px] text-emerald-300">+ CASH IN</button>
+            <button id="filter-stmt-out" onclick="switchStatementFilter('out')" class="brass-panel px-2.5 py-0.5 rounded font-hud text-[10px] text-rose-300">- CASH OUT</button>
+          </div>
         </div>
       </div>
       <div id="bank-statement-summary" class="grid grid-cols-3 gap-2 mb-3 text-center"></div>
-      <div class="flex-1 overflow-y-auto bg-[#07130e] border border-amber-500/30 rounded-lg p-2">
+      <div class="smooth-scroll flex-1 overflow-y-auto bg-[#07130e] border border-amber-500/30 rounded-lg p-2">
         <table class="w-full text-xs text-left border-collapse">
           <thead>
             <tr class="text-amber-300 border-b border-amber-500/30 font-hud tracking-wider uppercase text-[10px]">
@@ -869,7 +1019,7 @@
   </div>
 
   <!-- PORTFOLIO MODAL -->
-  <div id="portfolio-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[62] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('portfolio-modal')">
+  <div id="portfolio-modal" class="screen-overlay fixed inset-0 bg-black/80 z-[62] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('portfolio-modal')">
     <div class="brass-panel max-w-2xl w-full p-5 relative selectable-text flex flex-col max-h-[90dvh]">
       <button onclick="closeModal('portfolio-modal')" class="brass-bevel absolute top-3 right-3 w-7 h-7 rounded-full font-bold text-sm">✕</button>
       <div class="flex items-center gap-3 mb-2 border-b border-amber-500/40 pb-2 pr-8">
@@ -880,12 +1030,12 @@
         </div>
       </div>
       <div id="portfolio-stats" class="grid grid-cols-3 gap-2 mb-3 text-center"></div>
-      <div id="portfolio-list" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1"></div>
+      <div id="portfolio-list" class="smooth-scroll flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1"></div>
     </div>
   </div>
 
   <!-- TRANSIT CARD POPUP MODAL -->
-  <div id="card-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[70] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('card-modal')">
+  <div id="card-modal" class="screen-overlay fixed inset-0 bg-black/75 z-[70] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('card-modal')">
     <div class="transit-card-art card-flip-in max-w-xs w-full p-6 rounded-xl text-center text-[#17212b] relative">
       <div class="flex flex-col items-center gap-1.5 mb-2">
         <div class="metropoly-badge" data-badge-size="60"></div>
@@ -893,7 +1043,7 @@
           Metropoly Transit Card
         </div>
       </div>
-      <div id="card-modal-icon" class="text-5xl my-1.5 drop-shadow-md">⚡</div>
+      <div id="card-modal-icon" class="text-5xl my-1.5">⚡</div>
       <h3 id="card-modal-title" class="font-hud text-2xl tracking-wider uppercase text-[#101b24] font-bold">Express Surge</h3>
       <div id="card-modal-val" class="font-hud text-3xl font-extrabold text-emerald-800 my-1">+£150</div>
       <p id="card-modal-desc" class="text-xs text-slate-700 font-medium mt-1 mb-4">Bonus surge payout credited to your operating account.</p>
@@ -901,9 +1051,38 @@
     </div>
   </div>
 
+  <!-- ENLARGED STATION DEED MODAL (SPINNING ANIMATION) -->
+  <div id="deed-modal" class="screen-overlay fixed inset-0 bg-black/80 z-[69] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('deed-modal')">
+    <div id="deed-modal-card" class="train-ticket max-w-sm w-full p-5 rounded-xl text-[#17212b] relative">
+      <button onclick="closeModal('deed-modal')" class="brass-bevel absolute top-2.5 right-2.5 w-7 h-7 rounded-full font-bold text-sm z-10">✕</button>
+      <div id="deed-modal-header" class="bg-blue-600 text-white rounded-lg py-2.5 px-3 text-center shadow border border-white/25">
+        <div class="flex items-center justify-between gap-1 mb-1 pr-6">
+          <span class="ticket-stamp">VALID ALL ZONES</span>
+          <span class="ticket-stamp" id="deed-modal-ticket-no">TKT-002</span>
+        </div>
+        <div id="deed-modal-name" class="font-hud text-2xl tracking-wide leading-tight uppercase">BANK</div>
+        <div id="deed-modal-line" class="text-[10px] font-semibold tracking-widest text-white/90 uppercase mt-0.5">BLUE LINE &bull; #2 OF 32</div>
+      </div>
+
+      <div class="text-center font-hud text-xl text-[#121a21] mt-3 leading-tight font-bold" id="deed-modal-rent">FARE: £3 / PAX</div>
+
+      <div class="border-t border-amber-700/30 mt-2 pt-2 text-xs space-y-1.5 font-medium" id="deed-modal-tiers"></div>
+
+      <div class="ticket-perforation mt-3 pt-2.5 text-center">
+        <div id="deed-modal-owner" class="font-hud text-base text-emerald-800 tracking-wide uppercase font-bold">FOR SALE: £120</div>
+        <div class="ticket-barcode mt-2" aria-hidden="true"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <button id="btn-modal-mortgage" onclick="onMortgageSelected(); openDeedModal();" class="btn-brass py-1.5 rounded font-hud text-xs tracking-wider uppercase">MORTGAGE</button>
+        <button id="btn-modal-unmortgage" onclick="onUnmortgageSelected(); openDeedModal();" class="btn-brass py-1.5 rounded font-hud text-xs tracking-wider uppercase">UNMORTGAGE</button>
+      </div>
+    </div>
+  </div>
+
   <!-- SETTINGS MODAL -->
-  <div id="settings-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('settings-modal')">
-    <div class="brass-panel max-w-md w-full p-5 relative selectable-text space-y-3 max-h-[92dvh] overflow-y-auto">
+  <div id="settings-modal" class="screen-overlay fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('settings-modal')">
+    <div class="brass-panel smooth-scroll max-w-md w-full p-5 relative selectable-text space-y-3 max-h-[92dvh] overflow-y-auto">
       <button onclick="closeModal('settings-modal')" class="brass-bevel absolute top-3 right-3 w-7 h-7 rounded-full font-bold text-sm">✕</button>
       <div class="flex items-center gap-3 border-b border-amber-500/35 pb-2 pr-8">
         <div class="metropoly-badge" data-badge-size="50"></div>
@@ -956,7 +1135,7 @@
   </div>
 
   <!-- ENHANCED RULES GUIDE MODAL -->
-  <div id="info-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[66] flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeModal('info-modal')">
+  <div id="info-modal" class="screen-overlay fixed inset-0 bg-black/80 z-[66] flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeModal('info-modal')">
     <div class="brass-panel max-w-3xl w-full p-4 sm:p-6 relative selectable-text flex flex-col max-h-[92dvh]">
       <button onclick="closeModal('info-modal')" class="brass-bevel absolute top-3 right-3 w-8 h-8 rounded-full font-bold text-sm">✕</button>
 
@@ -971,7 +1150,7 @@
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto pr-1 space-y-3">
+      <div class="smooth-scroll flex-1 overflow-y-auto pr-1 space-y-3">
         <div class="rule-card border-l-4 border-l-emerald-400">
           <div class="flex items-center gap-2 mb-1.5">
             <span class="text-lg">🚀</span>
@@ -1069,7 +1248,7 @@
   </div>
 
   <!-- GAME OVER MODAL -->
-  <div id="gameover-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div id="gameover-modal" class="screen-overlay fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
     <div class="brass-panel max-w-sm w-full p-6 text-center flex flex-col items-center">
       <div class="metropoly-badge mb-2" data-badge-size="86"></div>
       <div class="text-4xl mb-1">🏆</div>
@@ -1080,8 +1259,8 @@
   </div>
 
   <!-- ENHANCED GAME SETUP MODAL -->
-  <div id="setup-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
-    <div class="brass-panel w-full max-w-2xl p-4 sm:p-6 relative selectable-text max-h-[95dvh] overflow-y-auto">
+  <div id="setup-modal" class="screen-overlay fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-3">
+    <div class="brass-panel smooth-scroll w-full max-w-2xl p-4 sm:p-6 relative selectable-text max-h-[95dvh] overflow-y-auto">
       <div class="flex flex-col items-center mb-3">
         <div class="metropoly-badge mb-2" data-badge-size="92"></div>
         <div class="brass-panel px-8 py-1.5 rounded-lg mb-1.5 border-2 border-amber-300">
@@ -1094,8 +1273,8 @@
         <button id="mode-ai" onclick="setGameMode('solo')" class="border-2 border-cyan-400 bg-gradient-to-b from-[#1e4a5c] to-[#132f3b] rounded-lg p-2.5 flex items-center gap-3 text-left shadow-lg transition">
           <span class="text-2xl">👤</span>
           <div>
-            <div id="mode-ai-title" class="font-hud text-sm sm:text-base text-white tracking-wide">1 HUMAN vs 4 AI</div>
-            <div id="mode-ai-sub" class="text-[11px] text-cyan-200">Solo with 4 AI Opponents</div>
+            <div id="mode-ai-title" class="font-hud text-sm sm:text-base text-white tracking-wide">1 HUMAN vs 3 AI</div>
+            <div id="mode-ai-sub" class="text-[11px] text-cyan-200">Solo with 3 AI Opponents</div>
           </div>
         </button>
         <button id="mode-coop" onclick="setGameMode('duo')" class="border-2 border-amber-500/40 bg-[#0d2219] hover:bg-[#143326] rounded-lg p-2.5 flex items-center gap-3 text-left transition">
@@ -1152,13 +1331,14 @@
           <button type="button" onclick="applyStationPreset('NYC')" data-preset="NYC" class="preset-btn brass-panel px-2.5 py-1 rounded font-hud text-[11px] text-amber-100">🗽 NYC</button>
           <button type="button" onclick="applyStationPreset('CUSTOM')" data-preset="CUSTOM" class="preset-btn brass-panel px-2.5 py-1 rounded font-hud text-[11px] text-amber-100">✏️ Custom</button>
         </div>
-        <div id="station-editor-panel" class="hidden p-2.5 border-t border-amber-500/20 max-h-[200px] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+        <div id="station-editor-panel" class="smooth-scroll hidden p-2.5 border-t border-amber-500/20 max-h-[200px] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-amber-500/30">
         <div class="flex flex-wrap gap-1.5">
           <button onclick="openModal('info-modal')" class="btn-brass px-3 py-1.5 rounded font-hud text-xs tracking-wider">RULES</button>
           <button onclick="openSettingsModal()" class="btn-brass px-3 py-1.5 rounded font-hud text-xs tracking-wider">⚙️ SETTINGS</button>
+          <button id="setup-fs-btn" type="button" onclick="toggleFullscreen()" class="btn-brass px-3 py-1.5 rounded font-hud text-xs tracking-wider">⛶ FULLSCREEN</button>
           <button id="btn-load-save" onclick="loadLastSave()" class="hidden border-2 border-emerald-400 bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100 px-3 py-1.5 rounded font-hud text-xs tracking-wider">
             ▶ PLAY FROM LAST SAVE
           </button>
@@ -1172,12 +1352,120 @@
 
   <script>
     // =========================================================================
-    // PHOTOREALISTIC WEBGL2 DEEP GREEN LEATHER BACKGROUND SHADER
+    // SHARED GRAPHICS LIBRARY (MetropolyGFX)
+    // Centralizes reusable SVG gradients, rivets & helpers without heavy filters
+    // =========================================================================
+    const MetropolyGFX = (() => {
+      const NS = 'http://www.w3.org/2000/svg';
+
+      const createEl = (tag, attrs = {}, parent = null) => {
+        const node = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        if (parent) parent.appendChild(node);
+        return node;
+      };
+
+      const addStops = (parent, stops) => {
+        stops.forEach(([offset, color, opacity]) => {
+          const attrs = { offset, 'stop-color': color };
+          if (opacity !== undefined) attrs['stop-opacity'] = opacity;
+          createEl('stop', attrs, parent);
+        });
+      };
+
+      const PALETTE = {
+        brassLight: '#fff0c2',
+        brassMid: '#d4a64c',
+        brassDark: '#6e4912',
+        crimsonLight: '#9e242b',
+        crimsonDark: '#4a0c10',
+        greenLight: '#296d4e',
+        greenDark: '#0b281c',
+        parchmentLight: '#fdf8ea',
+        parchmentMid: '#e9dcc0',
+        parchmentDark: '#cbb58c'
+      };
+
+      function mountGlobalDefs() {
+        const host = document.getElementById('metropoly-gfx-defs');
+        if (!host || host.dataset.mounted === '1') return;
+        host.dataset.mounted = '1';
+
+        const defs = createEl('defs', {}, host);
+
+        addStops(createEl('linearGradient', { id: 'mgfx-brass-outer', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, defs), [
+          ['0%', PALETTE.brassLight], ['18%', '#d8aa52'], ['36%', '#8f631d'],
+          ['52%', '#e9c875'], ['70%', PALETTE.brassDark], ['86%', '#c9973e'], ['100%', '#4d3209']
+        ]);
+
+        addStops(createEl('linearGradient', { id: 'mgfx-brass-v', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, defs), [
+          ['0%', '#fff0c4'], ['45%', '#cfa24c'], ['100%', '#7c5618']
+        ]);
+
+        addStops(createEl('linearGradient', { id: 'mgfx-brass-bevel', x1: '100%', y1: '0%', x2: '0%', y2: '100%' }, defs), [
+          ['0%', '#59390d'], ['35%', '#f5db96'], ['65%', '#8a5d19'], ['100%', '#fbe7ae']
+        ]);
+
+        addStops(createEl('radialGradient', { id: 'mgfx-brass-sheen', cx: '35%', cy: '28%', r: '72%' }, defs), [
+          ['0%', '#fff6d1', '0.18'], ['55%', PALETTE.brassMid, '0.04'], ['100%', '#000000', '0.18']
+        ]);
+
+        addStops(createEl('radialGradient', { id: 'mgfx-rivet', cx: '35%', cy: '30%', r: '65%' }, defs), [
+          ['0%', '#fff8dc'], ['45%', PALETTE.brassMid], ['100%', '#4f350c']
+        ]);
+
+        addStops(createEl('radialGradient', { id: 'mgfx-walnut', cx: '45%', cy: '35%', r: '70%' }, defs), [
+          ['0%', '#2c1d0f'], ['65%', '#180f07'], ['100%', '#0b0603']
+        ]);
+
+        addStops(createEl('radialGradient', { id: 'mgfx-crimson', cx: '50%', cy: '45%', r: '60%' }, defs), [
+          ['0%', PALETTE.crimsonLight], ['100%', PALETTE.crimsonDark]
+        ]);
+
+        addStops(createEl('radialGradient', { id: 'mgfx-green', cx: '45%', cy: '32%', r: '72%' }, defs), [
+          ['0%', PALETTE.greenLight], ['65%', '#14422e'], ['100%', PALETTE.greenDark]
+        ]);
+
+        addStops(createEl('radialGradient', { id: 'mgfx-bronze', cx: '50%', cy: '38%', r: '62%' }, defs), [
+          ['0%', '#695136'], ['65%', '#3c2d1d'], ['100%', '#20170e']
+        ]);
+
+        addStops(createEl('linearGradient', { id: 'mgfx-stone', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, defs), [
+          ['0%', '#c9a559'], ['50%', '#967335'], ['100%', '#5c421a']
+        ]);
+
+        addStops(createEl('linearGradient', { id: 'mgfx-train', x1: '0%', y1: '0%', x2: '100%', y2: '0%' }, defs), [
+          ['0%', '#9c7532'], ['22%', '#ebd088'], ['50%', '#f7e4ac'], ['78%', '#d4a64c'], ['100%', '#7c5618']
+        ]);
+
+        addStops(createEl('radialGradient', { id: 'mgfx-parchment', cx: '50%', cy: '50%', r: '62%' }, defs), [
+          ['0%', PALETTE.parchmentLight], ['70%', PALETTE.parchmentMid], ['100%', PALETTE.parchmentDark]
+        ]);
+
+        addStops(createEl('linearGradient', { id: 'mgfx-tile-cream', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, defs), [
+          ['0%', '#fcf6e8'], ['100%', '#e2d2b0']
+        ]);
+
+        addStops(createEl('radialGradient', { id: 'mgfx-corner-gold', cx: '50%', cy: '50%', r: '70%' }, defs), [
+          ['0%', '#fff2c2'], ['100%', '#b8862b']
+        ]);
+      }
+
+      function rivetSVG(cx, cy, outerR = 4.2, innerR = 3.4) {
+        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${outerR}" fill="#2e1f09"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${innerR}" fill="url(#mgfx-rivet)"/>`;
+      }
+
+      return { NS, PALETTE, createEl, addStops, mountGlobalDefs, rivetSVG };
+    })();
+
+    // =========================================================================
+    // BAKED WEBGL2 DEEP GREEN LEATHER BACKGROUND (Renders ONCE & on Resize)
+    // Eliminates continuous 60fps 3x Voronoi fragment cost for buttery UI
     // =========================================================================
     function initWebGL2LeatherBackground() {
       const canvas = document.getElementById('leather-bg-canvas');
       if (!canvas) return;
-      const gl = canvas.getContext('webgl2', { antialias: false, depth: false, alpha: false, powerPreference: 'low-power' });
+      const gl = canvas.getContext('webgl2', { antialias: false, depth: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
       if (!gl) return;
 
       const vsSource = `#version 300 es
@@ -1190,10 +1478,9 @@
       `;
 
       const fsSource = `#version 300 es
-        precision highp float;
+        precision mediump float;
         in vec2 v_uv;
         uniform vec2 u_res;
-        uniform float u_time;
         out vec4 outColor;
 
         float hash21(vec2 p) {
@@ -1265,7 +1552,7 @@
           float hY = leatherHeight(p + vec2(0.0, eps));
           vec3 N = normalize(vec3((hC - hX) * 5.2, (hC - hY) * 5.2, 1.0));
 
-          vec3 lightPos = vec3(sin(u_time * 0.18) * 0.18, 0.28 + cos(u_time * 0.14) * 0.08, 1.15);
+          vec3 lightPos = vec3(0.08, 0.30, 1.15);
           vec3 fragPos = vec3(uv, 0.0);
           vec3 L = normalize(lightPos - fragPos);
           vec3 V = normalize(vec3(0.0, 0.0, 1.2) - fragPos);
@@ -1314,33 +1601,31 @@
 
       const posLoc = gl.getAttribLocation(prog, 'a_pos');
       const resLoc = gl.getUniformLocation(prog, 'u_res');
-      const timeLoc = gl.getUniformLocation(prog, 'u_time');
 
-      const resize = () => {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
-        canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+      const drawOnce = () => {
+        // Render at 0.75x scale for crisp leather grain with dramatically lower pixel cost
+        const scale = 0.75;
+        canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
+        canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
         gl.viewport(0, 0, canvas.width, canvas.height);
-      };
-      resize();
-      window.addEventListener('resize', resize);
-
-      const start = performance.now();
-      const render = (now) => {
         gl.useProgram(prog);
         gl.enableVertexAttribArray(posLoc);
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
         gl.uniform2f(resLoc, canvas.width, canvas.height);
-        gl.uniform1f(timeLoc, (now - start) * 0.001);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
-        requestAnimationFrame(render);
       };
-      requestAnimationFrame(render);
+
+      drawOnce();
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(drawOnce, 180);
+      });
     }
 
     // =========================================================================
-    // UHD METROPOLY DOUBLE-8 EMBLEM BADGE
+    // UHD METROPOLY DOUBLE-8 EMBLEM BADGE (Lightweight, filter-free)
     // =========================================================================
     let badgeInstanceCounter = 0;
 
@@ -1358,11 +1643,7 @@
       let outerRivets = '';
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-        const rx = cx + 236.5 * Math.cos(a);
-        const ry = cy + 236.5 * Math.sin(a);
-        outerRivets += `
-          <circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="4.2" fill="#2e1f09"/>
-          <circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="3.4" fill="url(#${uid}-rivet)"/>`;
+        outerRivets += MetropolyGFX.rivetSVG(cx + 236.5 * Math.cos(a), cy + 236.5 * Math.sin(a), 4.2, 3.4);
       }
 
       const qLoop = (lx, ly, r, startDeg, endDeg, steps = 28) => {
@@ -1399,15 +1680,15 @@
         const x2 = cx + rOut * Math.cos(a0), y2 = 266 + rOut * Math.sin(a0);
         const x3 = cx + rOut * Math.cos(a1), y3 = 266 + rOut * Math.sin(a1);
         const x4 = cx + rIn * Math.cos(a1), y4 = 266 + rIn * Math.sin(a1);
-        archStones += `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} L${x3.toFixed(1)},${y3.toFixed(1)} L${x4.toFixed(1)},${y4.toFixed(1)} Z" fill="url(#${uid}-stone)" stroke="#2b1e0e" stroke-width="1.3"/>`;
+        archStones += `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} L${x3.toFixed(1)},${y3.toFixed(1)} L${x4.toFixed(1)},${y4.toFixed(1)} Z" fill="url(#mgfx-stone)" stroke="#2b1e0e" stroke-width="1.3"/>`;
       }
 
       let sideBricks = '';
       for (let i = 0; i < 4; i++) {
         const by = 266 + i * 11;
         sideBricks += `
-          <rect x="176" y="${by}" width="16" height="10.5" fill="url(#${uid}-stone)" stroke="#2b1e0e" stroke-width="1.2"/>
-          <rect x="308" y="${by}" width="16" height="10.5" fill="url(#${uid}-stone)" stroke="#2b1e0e" stroke-width="1.2"/>`;
+          <rect x="176" y="${by}" width="16" height="10.5" fill="url(#mgfx-stone)" stroke="#2b1e0e" stroke-width="1.2"/>
+          <rect x="308" y="${by}" width="16" height="10.5" fill="url(#mgfx-stone)" stroke="#2b1e0e" stroke-width="1.2"/>`;
       }
 
       let tunnelTies = '';
@@ -1420,90 +1701,47 @@
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg" aria-label="Metropoly Double-8 UHD Badge">
           <defs>
-            <linearGradient id="${uid}-gold" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#fbedbe"/>
-              <stop offset="22%" stop-color="#d4a74e"/>
-              <stop offset="48%" stop-color="#9b7024"/>
-              <stop offset="76%" stop-color="#e5c16c"/>
-              <stop offset="100%" stop-color="#6e4b14"/>
-            </linearGradient>
-            <linearGradient id="${uid}-gold-v" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#fff0c4"/>
-              <stop offset="45%" stop-color="#cfa24c"/>
-              <stop offset="100%" stop-color="#7c5618"/>
-            </linearGradient>
-            <radialGradient id="${uid}-green" cx="45%" cy="32%" r="72%">
-              <stop offset="0%" stop-color="#296d4e"/>
-              <stop offset="65%" stop-color="#14422e"/>
-              <stop offset="100%" stop-color="#0b281c"/>
-            </radialGradient>
-            <radialGradient id="${uid}-crimson" cx="50%" cy="40%" r="65%">
-              <stop offset="0%" stop-color="#9e242b"/>
-              <stop offset="100%" stop-color="#5e1014"/>
-            </radialGradient>
-            <radialGradient id="${uid}-bronze" cx="50%" cy="38%" r="62%">
-              <stop offset="0%" stop-color="#695136"/>
-              <stop offset="65%" stop-color="#3c2d1d"/>
-              <stop offset="100%" stop-color="#20170e"/>
-            </radialGradient>
-            <radialGradient id="${uid}-rivet" cx="35%" cy="30%" r="65%">
-              <stop offset="0%" stop-color="#fff5d4"/>
-              <stop offset="55%" stop-color="#c9973e"/>
-              <stop offset="100%" stop-color="#593c0f"/>
-            </radialGradient>
-            <linearGradient id="${uid}-stone" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#c9a559"/>
-              <stop offset="50%" stop-color="#967335"/>
-              <stop offset="100%" stop-color="#5c421a"/>
-            </linearGradient>
-            <linearGradient id="${uid}-train" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#9c7532"/>
-              <stop offset="22%" stop-color="#ebd088"/>
-              <stop offset="50%" stop-color="#f7e4ac"/>
-              <stop offset="78%" stop-color="#d4a64c"/>
-              <stop offset="100%" stop-color="#7c5618"/>
-            </linearGradient>
-            <filter id="${uid}-emboss" x="-10%" y="-10%" width="120%" height="120%">
-              <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000" flood-opacity="0.72"/>
-            </filter>
+            <path id="${uid}-banner-arc" d="M132,337 Q250,369 368,337" fill="none"/>
+            <path id="${uid}-arc-top" d="M84,225 A170,170 0 0 1 416,225" fill="none"/>
+            <path id="${uid}-arc-bot" d="M68,266 A185,185 0 0 0 432,266" fill="none"/>
           </defs>
 
-          <circle cx="250" cy="250" r="247" fill="#121413" stroke="url(#${uid}-gold)" stroke-width="4"/>
+          <circle cx="250" cy="250" r="247" fill="#121413" stroke="url(#mgfx-brass-outer)" stroke-width="4"/>
           <circle cx="250" cy="250" r="242" fill="none" stroke="#3d2a0d" stroke-width="2"/>
-          <circle cx="250" cy="250" r="236.5" fill="none" stroke="url(#${uid}-gold)" stroke-width="11"/>
+          <circle cx="250" cy="250" r="236.5" fill="none" stroke="url(#mgfx-brass-outer)" stroke-width="11"/>
           <circle cx="250" cy="250" r="229" fill="none" stroke="#2d1e08" stroke-width="2"/>
           ${outerRivets}
 
-          <circle cx="250" cy="250" r="218" fill="none" stroke="url(#${uid}-crimson)" stroke-width="18"/>
+          <circle cx="250" cy="250" r="218" fill="none" stroke="url(#mgfx-crimson)" stroke-width="18"/>
           ${outerTrackTies}
           <circle cx="250" cy="250" r="224" fill="none" stroke="#fae4a6" stroke-width="1.4"/>
           <circle cx="250" cy="250" r="212" fill="none" stroke="#fae4a6" stroke-width="1.4"/>
-          <circle cx="250" cy="250" r="208" fill="none" stroke="url(#${uid}-gold)" stroke-width="5"/>
+          <circle cx="250" cy="250" r="208" fill="none" stroke="url(#mgfx-brass-outer)" stroke-width="5"/>
 
-          <circle cx="250" cy="250" r="184" fill="none" stroke="url(#${uid}-green)" stroke-width="48"/>
+          <circle cx="250" cy="250" r="184" fill="none" stroke="url(#mgfx-green)" stroke-width="48"/>
           <circle cx="250" cy="250" r="206" fill="none" stroke="#fae4a6" stroke-width="1.2" opacity="0.65"/>
-          <circle cx="250" cy="250" r="160" fill="none" stroke="url(#${uid}-gold)" stroke-width="4.5"/>
+          <circle cx="250" cy="250" r="160" fill="none" stroke="url(#mgfx-brass-outer)" stroke-width="4.5"/>
 
-          <path d="M220,24 L240,24 L240,42 L260,42 L260,24 L280,24 L280,46 L264,46 L264,58 L236,58 L236,46 L220,46 Z" fill="url(#${uid}-gold-v)" stroke="#2b1e0a" stroke-width="1.6"/>
+          <path d="M220,24 L240,24 L240,42 L260,42 L260,24 L280,24 L280,46 L264,46 L264,58 L236,58 L236,46 L220,46 Z" fill="url(#mgfx-brass-v)" stroke="#2b1e0a" stroke-width="1.6"/>
 
-          <g filter="url(#${uid}-emboss)">
-            <path d="M52,190 L98,215 L98,285 L52,310 A204,204 0 0 1 52,190 Z" fill="url(#${uid}-crimson)" stroke="url(#${uid}-gold)" stroke-width="3"/>
+          <g>
+            <path d="M52,190 L98,215 L98,285 L52,310 A204,204 0 0 1 52,190 Z" fill="url(#mgfx-crimson)" stroke="url(#mgfx-brass-outer)" stroke-width="3"/>
             <line x1="56" y1="212" x2="96" y2="226" stroke="#f2d385" stroke-width="2"/>
             <line x1="56" y1="288" x2="96" y2="274" stroke="#f2d385" stroke-width="2"/>
-            <path d="M448,190 L402,215 L402,285 L448,310 A204,204 0 0 0 448,190 Z" fill="url(#${uid}-crimson)" stroke="url(#${uid}-gold)" stroke-width="3"/>
+            <path d="M448,190 L402,215 L402,285 L448,310 A204,204 0 0 0 448,190 Z" fill="url(#mgfx-crimson)" stroke="url(#mgfx-brass-outer)" stroke-width="3"/>
             <line x1="444" y1="212" x2="404" y2="226" stroke="#f2d385" stroke-width="2"/>
             <line x1="444" y1="288" x2="404" y2="274" stroke="#f2d385" stroke-width="2"/>
           </g>
 
-          <circle cx="250" cy="250" r="156" fill="url(#${uid}-bronze)" stroke="#2b1e0a" stroke-width="3"/>
-          <circle cx="250" cy="250" r="150" fill="none" stroke="url(#${uid}-gold)" stroke-width="2" opacity="0.55"/>
+          <circle cx="250" cy="250" r="156" fill="url(#mgfx-bronze)" stroke="#2b1e0a" stroke-width="3"/>
+          <circle cx="250" cy="250" r="150" fill="none" stroke="url(#mgfx-brass-outer)" stroke-width="2" opacity="0.55"/>
 
           <g opacity="0.88">${innerQTracks}</g>
 
-          <g transform="translate(250, 146)" filter="url(#${uid}-emboss)">
-            <path d="M-12,0 C-26,-10 -46,-14 -64,-12 C-52,-4 -40,0 -28,2 C-40,4 -48,6 -56,6 C-42,11 -26,11 -12,6 Z" fill="url(#${uid}-gold)" stroke="#2b1e0a" stroke-width="1.2"/>
-            <path d="M12,0 C26,-10 46,-14 64,-12 C52,-4 40,0 28,2 C40,4 48,6 56,6 C42,11 26,11 12,6 Z" fill="url(#${uid}-gold)" stroke="#2b1e0a" stroke-width="1.2"/>
-            <circle cx="0" cy="0" r="12" fill="#2e2111" stroke="url(#${uid}-gold)" stroke-width="3.5"/>
+          <g transform="translate(250, 146)">
+            <path d="M-12,0 C-26,-10 -46,-14 -64,-12 C-52,-4 -40,0 -28,2 C-40,4 -48,6 -56,6 C-42,11 -26,11 -12,6 Z" fill="url(#mgfx-brass-outer)" stroke="#2b1e0a" stroke-width="1.2"/>
+            <path d="M12,0 C26,-10 46,-14 64,-12 C52,-4 40,0 28,2 C40,4 48,6 56,6 C42,11 26,11 12,6 Z" fill="url(#mgfx-brass-outer)" stroke="#2b1e0a" stroke-width="1.2"/>
+            <circle cx="0" cy="0" r="12" fill="#2e2111" stroke="url(#mgfx-brass-outer)" stroke-width="3.5"/>
             <line x1="-10" y1="0" x2="10" y2="0" stroke="#e5c16c" stroke-width="1.6"/>
             <line x1="0" y1="-10" x2="0" y2="10" stroke="#e5c16c" stroke-width="1.6"/>
             <line x1="-7" y1="-7" x2="7" y2="7" stroke="#e5c16c" stroke-width="1.4"/>
@@ -1518,11 +1756,11 @@
           ${tunnelTies}
           <line x1="224" y1="295" x2="196" y2="335" stroke="#e8c87a" stroke-width="2.6"/>
           <line x1="276" y1="295" x2="304" y2="335" stroke="#e8c87a" stroke-width="2.6"/>
-          <polygon points="176,296 206,296 184,328 164,328" fill="url(#${uid}-stone)" stroke="#2b1e0e" stroke-width="1"/>
-          <polygon points="324,296 294,296 316,328 336,328" fill="url(#${uid}-stone)" stroke="#2b1e0e" stroke-width="1"/>
+          <polygon points="176,296 206,296 184,328 164,328" fill="url(#mgfx-stone)" stroke="#2b1e0e" stroke-width="1"/>
+          <polygon points="324,296 294,296 316,328 336,328" fill="url(#mgfx-stone)" stroke="#2b1e0e" stroke-width="1"/>
 
-          <g filter="url(#${uid}-emboss)">
-            <path d="M214,230 Q214,213 250,213 Q286,213 286,230 L288,288 Q288,295 280,295 L220,295 Q212,295 212,288 Z" fill="url(#${uid}-train)" stroke="#261a0a" stroke-width="2"/>
+          <g>
+            <path d="M214,230 Q214,213 250,213 Q286,213 286,230 L288,288 Q288,295 280,295 L220,295 Q212,295 212,288 Z" fill="url(#mgfx-train)" stroke="#261a0a" stroke-width="2"/>
             <path d="M222,222 Q250,215 278,222" fill="none" stroke="#fff3c9" stroke-width="1.8" opacity="0.8"/>
             <rect x="213" y="266" width="74" height="5" fill="#8f1e24" stroke="#261a0a" stroke-width="0.6"/>
             <rect x="241" y="229" width="18" height="63" rx="1.5" fill="none" stroke="#3b2810" stroke-width="1.8"/>
@@ -1537,59 +1775,56 @@
             <rect x="242" y="297" width="16" height="8" rx="1.5" fill="#6b5024" stroke="#1a1208" stroke-width="1"/>
           </g>
 
-          <g transform="translate(152, 250)" filter="url(#${uid}-emboss)">
+          <g transform="translate(152, 250)">
             <circle cx="0" cy="0" r="24" fill="none" stroke="#c8232c" stroke-width="9.5"/>
             <circle cx="0" cy="0" r="19" fill="#f5f5f4" stroke="#261a0a" stroke-width="1"/>
             <rect x="-29" y="-6.5" width="58" height="13" rx="1.5" fill="#1d4ed8" stroke="#f5f5f4" stroke-width="1.8"/>
           </g>
 
-          <g transform="translate(348, 250)" filter="url(#${uid}-emboss)">
+          <g transform="translate(348, 250)">
             <path d="M-22,-19 L22,-19 L22,5 C22,19 0,28 0,28 C0,28 -22,19 -22,5 Z" fill="#1d4ed8" stroke="#f8fafc" stroke-width="3.2"/>
             <path d="M-19,-16 L19,-16 L19,4 C19,16 0,24 0,24 C0,24 -19,16 -19,4 Z" fill="none" stroke="#93c5fd" stroke-width="0.9" opacity="0.6"/>
             <text x="0" y="8" text-anchor="middle" fill="#ffffff" font-family="Oswald, sans-serif" font-size="18.5" font-weight="700" letter-spacing="0.8">NYC</text>
           </g>
 
-          <g transform="translate(115, 146) rotate(45)" filter="url(#${uid}-emboss)">
-            <rect x="-8" y="-8" width="16" height="16" fill="url(#${uid}-gold)" stroke="#2b1e0a" stroke-width="1.5"/>
+          <g transform="translate(115, 146) rotate(45)">
+            <rect x="-8" y="-8" width="16" height="16" fill="url(#mgfx-brass-outer)" stroke="#2b1e0a" stroke-width="1.5"/>
             <rect x="-3.5" y="-3.5" width="7" height="7" fill="#3a280e"/>
           </g>
-          <g transform="translate(385, 146) rotate(45)" filter="url(#${uid}-emboss)">
-            <rect x="-8" y="-8" width="16" height="16" fill="url(#${uid}-gold)" stroke="#2b1e0a" stroke-width="1.5"/>
+          <g transform="translate(385, 146) rotate(45)">
+            <rect x="-8" y="-8" width="16" height="16" fill="url(#mgfx-brass-outer)" stroke="#2b1e0a" stroke-width="1.5"/>
             <rect x="-3.5" y="-3.5" width="7" height="7" fill="#3a280e"/>
           </g>
 
-          <g filter="url(#${uid}-emboss)">
-            <rect x="44" y="236" width="78" height="28" rx="6" fill="url(#${uid}-gold-v)" stroke="#2b1e0a" stroke-width="2"/>
+          <g>
+            <rect x="44" y="236" width="78" height="28" rx="6" fill="url(#mgfx-brass-v)" stroke="#2b1e0a" stroke-width="2"/>
             <circle cx="52" cy="250" r="2.2" fill="#3a280e"/>
             <circle cx="114" cy="250" r="2.2" fill="#3a280e"/>
             <text x="83" y="255" text-anchor="middle" fill="#1d241f" font-family="Oswald, sans-serif" font-size="13.5" font-weight="700" letter-spacing="0.6">DOUBLE-8</text>
 
-            <rect x="378" y="236" width="78" height="28" rx="6" fill="url(#${uid}-gold-v)" stroke="#2b1e0a" stroke-width="2"/>
+            <rect x="378" y="236" width="78" height="28" rx="6" fill="url(#mgfx-brass-v)" stroke="#2b1e0a" stroke-width="2"/>
             <circle cx="386" cy="250" r="2.2" fill="#3a280e"/>
             <circle cx="448" cy="250" r="2.2" fill="#3a280e"/>
             <text x="417" y="255" text-anchor="middle" fill="#1d241f" font-family="Oswald, sans-serif" font-size="13.5" font-weight="700" letter-spacing="0.6">EDITION</text>
           </g>
 
-          <g filter="url(#${uid}-emboss)">
-            <path d="M122,316 Q250,348 378,316 L366,348 Q250,380 134,348 Z" fill="url(#${uid}-gold-v)" stroke="#2b1e0a" stroke-width="2.2"/>
-            <path id="${uid}-banner-arc" d="M132,337 Q250,369 368,337" fill="none"/>
+          <g>
+            <path d="M122,316 Q250,348 378,316 L366,348 Q250,380 134,348 Z" fill="url(#mgfx-brass-v)" stroke="#2b1e0a" stroke-width="2.2"/>
             <text fill="#141e19" font-family="Oswald, sans-serif" font-size="19" font-weight="800" letter-spacing="1.6">
               <textPath href="#${uid}-banner-arc" startOffset="50%" text-anchor="middle">UNDERGROUND TRANSIT</textPath>
             </text>
           </g>
 
-          <path id="${uid}-arc-top" d="M84,225 A170,170 0 0 1 416,225" fill="none"/>
-          <text fill="url(#${uid}-gold-v)" stroke="#1e1407" stroke-width="1.2" font-family="Cinzel, Georgia, serif" font-size="44" font-weight="800" letter-spacing="4.2" filter="url(#${uid}-emboss)">
+          <text fill="url(#mgfx-brass-v)" stroke="#1e1407" stroke-width="1.2" font-family="Cinzel, Georgia, serif" font-size="44" font-weight="800" letter-spacing="4.2">
             <textPath href="#${uid}-arc-top" startOffset="50%" text-anchor="middle">METROPOLY</textPath>
           </text>
 
-          <path id="${uid}-arc-bot" d="M68,266 A185,185 0 0 0 432,266" fill="none"/>
-          <text fill="url(#${uid}-gold-v)" stroke="#1a1206" stroke-width="0.6" font-family="Oswald, sans-serif" font-size="21" font-weight="700" letter-spacing="1.8" filter="url(#${uid}-emboss)">
+          <text fill="url(#mgfx-brass-v)" stroke="#1a1206" stroke-width="0.6" font-family="Oswald, sans-serif" font-size="21" font-weight="700" letter-spacing="1.8">
             <textPath href="#${uid}-arc-bot" startOffset="50%" text-anchor="middle">BOARD GAME • LONDON &amp; NEW YORK</textPath>
           </text>
 
-          <g filter="url(#${uid}-emboss)">
-            <rect x="202" y="424" width="96" height="24" rx="5" fill="url(#${uid}-gold-v)" stroke="#2b1e0a" stroke-width="2"/>
+          <g>
+            <rect x="202" y="424" width="96" height="24" rx="5" fill="url(#mgfx-brass-v)" stroke="#2b1e0a" stroke-width="2"/>
             <circle cx="211" cy="436" r="2" fill="#3a280e"/>
             <circle cx="289" cy="436" r="2" fill="#3a280e"/>
             <text x="250" y="441" text-anchor="middle" fill="#18211c" font-family="Oswald, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.8">EST. 2026</text>
@@ -1698,36 +1933,46 @@
     }
 
     // =========================================================================
-    // WELCOME SCREEN AUTO-BOOT (6 SECONDS -> SETUP SCREEN)
+    // WELCOME SCREEN AUTO-BOOT (EXACT 5 SECONDS -> SMOOTH FADE TO SETUP)
     // =========================================================================
     let welcomeTimerInt = null;
+    let welcomeTimeoutId = null;
     let welcomeDismissed = false;
 
     function startWelcomeAutoBoot() {
-      let remaining = 6;
+      let remaining = 5;
       const countdownEl = document.getElementById('welcome-countdown');
       if (countdownEl) countdownEl.textContent = `Auto-starting in ${remaining}s`;
 
       clearInterval(welcomeTimerInt);
+      clearTimeout(welcomeTimeoutId);
+
       welcomeTimerInt = setInterval(() => {
         remaining -= 1;
-        if (remaining <= 0) dismissWelcomeScreen();
-        else if (countdownEl) countdownEl.textContent = `Auto-starting in ${remaining}s`;
+        if (remaining > 0 && countdownEl) {
+          countdownEl.textContent = `Auto-starting in ${remaining}s`;
+        } else {
+          clearInterval(welcomeTimerInt);
+        }
       }, 1000);
+
+      welcomeTimeoutId = setTimeout(() => {
+        dismissWelcomeScreen();
+      }, 5000);
     }
 
     function dismissWelcomeScreen() {
       if (welcomeDismissed) return;
       welcomeDismissed = true;
       clearInterval(welcomeTimerInt);
+      clearTimeout(welcomeTimeoutId);
       const ws = document.getElementById('welcome-screen');
       if (ws) {
         ws.classList.add('fade-out');
-        setTimeout(() => { ws.classList.add('hidden'); }, 650);
+        setTimeout(() => { ws.classList.add('hidden'); }, 660);
       }
       if (!State.gameStarted) {
-        const setup = document.getElementById('setup-modal');
-        if (setup) setup.classList.remove('hidden');
+        openModal('setup-modal');
       }
     }
 
@@ -1805,6 +2050,27 @@
       { defaultName: 'Dispatcher', color: '#a855f7', bg: '#3b1f57', icon: '🚅', isHuman: false }
     ];
 
+    const ENGLISH_MALE_NAMES = [
+      'Oliver', 'Arthur', 'George', 'Harry', 'Jack',
+      'Charlie', 'Thomas', 'Edward', 'James', 'Henry'
+    ];
+    const ENGLISH_FEMALE_NAMES = [
+      'Amelia', 'Olivia', 'Charlotte', 'Emily', 'Sophie',
+      'Grace', 'Alice', 'Hannah', 'Eleanor', 'Lucy'
+    ];
+    const AI_NAME_POOL = [...ENGLISH_MALE_NAMES, ...ENGLISH_FEMALE_NAMES];
+
+    function assignRandomAINames() {
+      const shuffled = [...AI_NAME_POOL].sort(() => Math.random() - 0.5);
+      let poolIdx = 0;
+      for (let i = 0; i < PLAYER_TEMPLATES.length; i++) {
+        const isHuman = i === 0 || (State.gameMode === 'duo' && i === 1);
+        if (!isHuman) {
+          SetupConfig.playerNames[i] = shuffled[poolIdx++ % shuffled.length];
+        }
+      }
+    }
+
     const LINES = ['BLUE LINE', 'GREEN LINE', 'RED LINE', 'GOLD LINE'];
 
     const STATION_PRESETS = {
@@ -1826,7 +2092,7 @@
       currency: 'GBP',
       difficulty: 'medium',
       roundLimit: 30,
-      aiCount: 4,
+      aiCount: 3,
       autoSave: true,
       centerAnim: true,
       stationPreset: 'LONDON',
@@ -1983,6 +2249,7 @@
       currentRoundStatement: [],
       previousRoundStatement: [],
       statementTab: 'current',
+      statementFilter: 'all',
       lastCard: { icon: '⚡', title: 'Express Surge', val: '+£150', desc: 'Peak-hour ridership surge! Collect a bonus payout.' }
     };
 
@@ -2018,18 +2285,24 @@
       State.aiTimeouts.push(id);
     }
 
+    function isModalOpen(id) {
+      const el = document.getElementById(id);
+      return el ? el.classList.contains('is-open') : false;
+    }
+
     function isAnyOverlayOpen() {
       return !State.gameStarted ||
         State.isPaused ||
         !document.getElementById('welcome-screen').classList.contains('hidden') ||
-        !document.getElementById('setup-modal').classList.contains('hidden') ||
-        !document.getElementById('settings-modal').classList.contains('hidden') ||
-        !document.getElementById('info-modal').classList.contains('hidden') ||
-        !document.getElementById('bank-modal').classList.contains('hidden') ||
-        !document.getElementById('portfolio-modal').classList.contains('hidden') ||
-        !document.getElementById('buyout-modal').classList.contains('hidden') ||
-        !document.getElementById('card-modal').classList.contains('hidden') ||
-        !document.getElementById('gameover-modal').classList.contains('hidden');
+        isModalOpen('setup-modal') ||
+        isModalOpen('settings-modal') ||
+        isModalOpen('info-modal') ||
+        isModalOpen('bank-modal') ||
+        isModalOpen('portfolio-modal') ||
+        isModalOpen('buyout-modal') ||
+        isModalOpen('card-modal') ||
+        isModalOpen('deed-modal') ||
+        isModalOpen('gameover-modal');
     }
 
     function forceEndTurnOverride() {
@@ -2285,6 +2558,9 @@
       State.isPaused = true;
       document.getElementById('btn-pause').textContent = 'RESUME';
       State.statementTab = 'current';
+      State.statementFilter = 'all';
+      updateStatementTabButtons();
+      updateStatementFilterButtons();
       renderBankStatement();
       openModal('bank-modal');
       updateUI();
@@ -2301,25 +2577,76 @@
       }
     }
 
-    function switchStatementTab(tab) {
-      State.statementTab = tab;
+    function updateStatementTabButtons() {
+      const tab = State.statementTab;
       document.getElementById('tab-stmt-current').className = tab === 'current' ? 'btn-brass px-3 py-1 rounded font-hud text-xs' : 'brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100';
       document.getElementById('tab-stmt-prev').className = tab === 'prev' ? 'btn-brass px-3 py-1 rounded font-hud text-xs' : 'brass-panel px-3 py-1 rounded font-hud text-xs text-amber-100';
+    }
+
+    function updateStatementFilterButtons() {
+      const f = State.statementFilter;
+      const allBtn = document.getElementById('filter-stmt-all');
+      const inBtn = document.getElementById('filter-stmt-in');
+      const outBtn = document.getElementById('filter-stmt-out');
+      if (allBtn) allBtn.className = f === 'all' ? 'btn-brass px-2.5 py-0.5 rounded font-hud text-[10px]' : 'brass-panel px-2.5 py-0.5 rounded font-hud text-[10px] text-amber-100';
+      if (inBtn) inBtn.className = f === 'in' ? 'btn-brass px-2.5 py-0.5 rounded font-hud text-[10px]' : 'brass-panel px-2.5 py-0.5 rounded font-hud text-[10px] text-emerald-300';
+      if (outBtn) outBtn.className = f === 'out' ? 'btn-brass px-2.5 py-0.5 rounded font-hud text-[10px]' : 'brass-panel px-2.5 py-0.5 rounded font-hud text-[10px] text-rose-300';
+    }
+
+    function switchStatementTab(tab) {
+      State.statementTab = tab;
+      updateStatementTabButtons();
+      renderBankStatement();
+    }
+
+    function switchStatementFilter(filter) {
+      State.statementFilter = filter;
+      updateStatementFilterButtons();
       renderBankStatement();
     }
 
     function renderBankStatement() {
-      const entries = State.statementTab === 'current' ? State.currentRoundStatement : State.previousRoundStatement;
+      const rawEntries = State.statementTab === 'current' ? State.currentRoundStatement : State.previousRoundStatement;
+      const activePlayer = State.players[State.currentPlayerIdx];
+      const scopeEl = document.getElementById('bank-statement-scope');
+
+      // Filter by game mode:
+      // - Human vs Human (duo): show only active player's account
+      // - Human vs AI (solo): show only human account(s)
+      let scopedEntries = rawEntries;
+      if (State.gameMode === 'duo' && activePlayer) {
+        scopedEntries = rawEntries.filter(e => e.player === activePlayer.name);
+        if (scopeEl) scopeEl.innerHTML = `Active Account: <strong>${activePlayer.name}</strong> &bull; Game is PAUSED while viewing`;
+      } else {
+        const humanNames = new Set(State.players.filter(p => p.isHuman).map(p => p.name));
+        scopedEntries = rawEntries.filter(e => humanNames.has(e.player));
+        if (scopeEl) scopeEl.innerHTML = `Showing <strong>Human Accounts Only</strong> &bull; Game is PAUSED while viewing`;
+      }
+
+      // Compute credits/debits on scoped entries before Cash In/Out filter
+      let credits = 0, debits = 0;
+      scopedEntries.forEach(e => { if (e.amount >= 0) credits += e.amount; else debits += Math.abs(e.amount); });
+
+      // Apply Cash In / Cash Out filter
+      const entries = scopedEntries.filter(e => {
+        if (State.statementFilter === 'in') return e.amount > 0;
+        if (State.statementFilter === 'out') return e.amount < 0;
+        return true;
+      });
+
       const tbody = document.getElementById('bank-statement-rows');
       const summary = document.getElementById('bank-statement-summary');
-      let credits = 0, debits = 0;
-      entries.forEach(e => { if (e.amount >= 0) credits += e.amount; else debits += Math.abs(e.amount); });
       summary.innerHTML = `
-        <div class="bg-[#0d2219] border border-emerald-500/40 rounded p-2"><div class="text-[9px] font-hud text-slate-400 uppercase tracking-wider">Total Credits</div><div class="font-bold text-emerald-300 text-sm">+${fmtMoney(credits)}</div></div>
-        <div class="bg-[#0d2219] border border-rose-500/40 rounded p-2"><div class="text-[9px] font-hud text-slate-400 uppercase tracking-wider">Total Debits</div><div class="font-bold text-rose-300 text-sm">-${fmtMoney(debits)}</div></div>
-        <div class="bg-[#0d2219] border border-amber-500/40 rounded p-2"><div class="text-[9px] font-hud text-slate-400 uppercase tracking-wider">Entries</div><div class="font-bold text-amber-200 text-sm">${entries.length}</div></div>`;
+        <div class="bg-[#0d2219] border border-emerald-500/40 rounded p-2"><div class="text-[9px] font-hud text-slate-400 uppercase tracking-wider">Cash In</div><div class="font-bold text-emerald-300 text-sm">+${fmtMoney(credits)}</div></div>
+        <div class="bg-[#0d2219] border border-rose-500/40 rounded p-2"><div class="text-[9px] font-hud text-slate-400 uppercase tracking-wider">Cash Out</div><div class="font-bold text-rose-300 text-sm">-${fmtMoney(debits)}</div></div>
+        <div class="bg-[#0d2219] border border-amber-500/40 rounded p-2"><div class="text-[9px] font-hud text-slate-400 uppercase tracking-wider">Entries Shown</div><div class="font-bold text-amber-200 text-sm">${entries.length}</div></div>`;
       if (!entries.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400 italic">No transactions recorded for this round yet.</td></tr>`; return;
+        const msg = State.statementFilter === 'in'
+          ? 'No Cash In transactions match this view.'
+          : State.statementFilter === 'out'
+            ? 'No Cash Out transactions match this view.'
+            : 'No transactions recorded for this account in this round yet.';
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400 italic">${msg}</td></tr>`; return;
       }
       tbody.innerHTML = entries.map(e => `
         <tr class="hover:bg-white/5">
@@ -2377,6 +2704,48 @@
       document.getElementById('card-modal-val').textContent = c.val;
       document.getElementById('card-modal-desc').textContent = c.desc || '';
       openModal('card-modal');
+    }
+
+    function openDeedModal() {
+      const idx = State.selectedTileIdx;
+      const tile = BOARD_TILES[idx];
+      const st = State.tileState[idx];
+      if (!tile || !st) return;
+
+      document.getElementById('deed-modal-header').style.backgroundColor = tile.color;
+      document.getElementById('deed-modal-ticket-no').textContent = `TKT-${String(tile.id + 1).padStart(3, '0')}`;
+      document.getElementById('deed-modal-name').textContent = tile.name;
+      document.getElementById('deed-modal-line').textContent = `${tile.line} • #${tile.id + 1} OF 32`;
+
+      const mortBtn = document.getElementById('btn-modal-mortgage');
+      const unmortBtn = document.getElementById('btn-modal-unmortgage');
+
+      if (tile.type === 'station') {
+        const upgCost = Math.round(tile.price * 0.5);
+        const mortVal = Math.floor(tile.price * 0.5);
+        document.getElementById('deed-modal-rent').textContent = st.mortgaged ? `FARE: ${cur()}0 (MORTGAGED)` : `FARE: ${cur()}${tile.fare} / PAX`;
+        document.getElementById('deed-modal-tiers').innerHTML = `
+          <div class="flex justify-between"><span>Base (65/35)</span><span class="font-bold">100%</span></div>
+          <div class="flex justify-between"><span>Lv 1 (75/25)</span><span class="font-bold">+15% rev</span></div>
+          <div class="flex justify-between"><span>Lv 2 (80/20)</span><span class="font-bold">+35% rev</span></div>
+          <div class="flex justify-between"><span>Lv 3 (90/10)</span><span class="font-bold">+65% rev</span></div>
+          <div class="flex justify-between border-t border-amber-700/30 pt-1.5 mt-1.5"><span>Price</span><span class="font-bold">${fmtMoney(tile.price)}</span></div>
+          <div class="flex justify-between"><span>Upgrade</span><span class="font-bold">${fmtMoney(upgCost)}</span></div>
+          <div class="flex justify-between"><span>Mortgage</span><span class="font-bold">${fmtMoney(mortVal)}</span></div>`;
+        const owner = st.owner !== null ? State.players[st.owner] : null;
+        document.getElementById('deed-modal-owner').textContent = owner ? `OWNED BY ${owner.name}` : `FOR SALE: ${fmtMoney(tile.price)}`;
+        const active = State.players[State.currentPlayerIdx];
+        const canMod = active && active.isHuman && st.owner === State.currentPlayerIdx;
+        mortBtn.disabled = !canMod || st.mortgaged || st.level > 0;
+        unmortBtn.disabled = !canMod || !st.mortgaged || active.cash < Math.ceil(tile.price * 0.55);
+      } else {
+        document.getElementById('deed-modal-rent').textContent = tile.line;
+        document.getElementById('deed-modal-tiers').innerHTML = `<p class="text-slate-700 py-3 text-center">${tile.desc}</p>`;
+        document.getElementById('deed-modal-owner').textContent = 'CORNER SQUARE';
+        mortBtn.disabled = true; unmortBtn.disabled = true;
+      }
+
+      openModal('deed-modal');
     }
 
     // =========================================================================
@@ -2438,9 +2807,9 @@
       setSurgeAura(false);
       resetBuyoutState();
       dismissWelcomeScreen();
-      document.getElementById('setup-modal').classList.add('hidden');
-      document.getElementById('gameover-modal').classList.add('hidden');
-      document.getElementById('settings-modal').classList.add('hidden');
+      closeModal('setup-modal');
+      closeModal('gameover-modal');
+      closeModal('settings-modal');
       updateCurrencyLabels(); updateSettingsButtons(); updateUI(); startTurnTimer();
       logEvent('Resumed game from saved state.', 'text-emerald-300'); showToast('Loaded Saved Game!', '#4ade80');
       return true;
@@ -2534,12 +2903,13 @@
 
     function setGameMode(mode) {
       State.gameMode = mode;
-      if (mode === 'solo') { if (SetupConfig.aiCount < 1) SetupConfig.aiCount = 1; if (SetupConfig.aiCount > 4) SetupConfig.aiCount = 4; }
+      if (mode === 'solo') { if (SetupConfig.aiCount < 1) SetupConfig.aiCount = 1; if (SetupConfig.aiCount > 3) SetupConfig.aiCount = 3; }
       else { if (SetupConfig.aiCount < 0) SetupConfig.aiCount = 0; if (SetupConfig.aiCount > 3) SetupConfig.aiCount = 3; }
       const activeCls = 'border-2 border-cyan-400 bg-gradient-to-b from-[#1e4a5c] to-[#132f3b] rounded-lg p-2.5 flex items-center gap-3 text-left shadow-lg transition';
       const idleCls = 'border-2 border-amber-500/40 bg-[#0d2219] hover:bg-[#143326] rounded-lg p-2.5 flex items-center gap-3 text-left transition';
       document.getElementById('mode-ai').className = mode === 'solo' ? activeCls : idleCls;
       document.getElementById('mode-coop').className = mode === 'duo' ? activeCls : idleCls;
+      assignRandomAINames();
       renderAiCountPicker(); updateModeLabels(); renderSetupRoster();
     }
 
@@ -2548,7 +2918,7 @@
     function renderAiCountPicker() {
       const picker = document.getElementById('ai-count-picker'); if (!picker) return;
       const min = State.gameMode === 'solo' ? 1 : 0;
-      const max = State.gameMode === 'solo' ? 4 : 3;
+      const max = 3;
       picker.innerHTML = '';
       for (let i = min; i <= max; i++) {
         const btn = document.createElement('button');
@@ -2560,7 +2930,7 @@
     }
 
     function updateModeLabels() {
-      const soloAi = State.gameMode === 'solo' ? SetupConfig.aiCount : 4;
+      const soloAi = State.gameMode === 'solo' ? SetupConfig.aiCount : 3;
       const duoAi = State.gameMode === 'duo' ? SetupConfig.aiCount : 0;
       document.getElementById('mode-ai-title').textContent = `1 HUMAN vs ${soloAi} AI`;
       document.getElementById('mode-ai-sub').textContent = `Solo with ${soloAi} AI Opponent${soloAi === 1 ? '' : 's'}`;
@@ -2712,7 +3082,7 @@
       State.players.forEach((p, idx) => { if (!p.bankrupt) { const nw = getPlayerNetWorth(idx); if (nw > bestWorth) { bestWorth = nw; winnerIdx = idx; } } });
       const winner = State.players[winnerIdx] || State.players[0];
       document.getElementById('winner-text').textContent = `Round limit reached! ${winner.name} wins with Net Worth ${fmtMoney(bestWorth)}!`;
-      document.getElementById('gameover-modal').classList.remove('hidden'); AudioEngine.go();
+      openModal('gameover-modal'); AudioEngine.go();
     }
 
     function checkBankruptcy(p, pIdx) {
@@ -2731,7 +3101,7 @@
           clearInterval(State.timerInt); State.timerInt = null;
           const winner = alive[0] || State.players[0];
           document.getElementById('winner-text').textContent = `${winner.name} wins with ${fmtMoney(winner.cash)}!`;
-          document.getElementById('gameover-modal').classList.remove('hidden');
+          openModal('gameover-modal');
         }
       }
     }
@@ -2778,7 +3148,7 @@
           name: formatDisplayPlayerName(i, SetupConfig.playerNames[i], isHuman),
           color: t.color, bg: t.bg, icon: SetupConfig.playerIcons[i] || t.icon,
           isHuman, aiDiff: SetupConfig.playerDiffs[i] || 'medium',
-          cash: startCash, pos: 0, bankrupt: false
+          cash: startCash, pos: 0, lapsCompleted: 0, bankrupt: false
         });
       }
       State.tileState = BOARD_TILES.map(() => ({ owner: null, level: 0, mortgaged: false }));
@@ -2797,8 +3167,8 @@
       buildBoardDOM();
       initState();
       State.gameStarted = true;
-      document.getElementById('setup-modal').classList.add('hidden');
-      document.getElementById('gameover-modal').classList.add('hidden');
+      closeModal('setup-modal');
+      closeModal('gameover-modal');
       document.getElementById('event-log').innerHTML = '';
       updateCurrencyLabels();
       const diffLbl = (DIFFICULTY_LEVELS[SetupConfig.difficulty] || DIFFICULTY_LEVELS.medium).label;
@@ -2838,80 +3208,19 @@
     function buildBoardDOM() {
       const svg = document.getElementById('double8-svg');
       if (!svg) return;
-      const NS = 'http://www.w3.org/2000/svg';
-      const el = (tag, attrs = {}, parent = null) => {
-        const node = document.createElementNS(NS, tag);
-        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-        if (parent) parent.appendChild(node);
-        return node;
-      };
+      const el = MetropolyGFX.createEl;
 
       svg.innerHTML = '';
 
-      const defs = el('defs', {}, svg);
-
-      const brassOuterGrad = el('linearGradient', { id: 'brassOuter', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, defs);
-      el('stop', { offset: '0%', 'stop-color': '#fff0c2' }, brassOuterGrad);
-      el('stop', { offset: '18%', 'stop-color': '#d8aa52' }, brassOuterGrad);
-      el('stop', { offset: '36%', 'stop-color': '#8f631d' }, brassOuterGrad);
-      el('stop', { offset: '52%', 'stop-color': '#e9c875' }, brassOuterGrad);
-      el('stop', { offset: '70%', 'stop-color': '#6e4912' }, brassOuterGrad);
-      el('stop', { offset: '86%', 'stop-color': '#c9973e' }, brassOuterGrad);
-      el('stop', { offset: '100%', 'stop-color': '#4d3209' }, brassOuterGrad);
-
-      const brassBevelGrad = el('linearGradient', { id: 'brassBevel', x1: '100%', y1: '0%', x2: '0%', y2: '100%' }, defs);
-      el('stop', { offset: '0%', 'stop-color': '#59390d' }, brassBevelGrad);
-      el('stop', { offset: '35%', 'stop-color': '#f5db96' }, brassBevelGrad);
-      el('stop', { offset: '65%', 'stop-color': '#8a5d19' }, brassBevelGrad);
-      el('stop', { offset: '100%', 'stop-color': '#fbe7ae' }, brassBevelGrad);
-
-      const brassSheen = el('radialGradient', { id: 'brassSheen', cx: '35%', cy: '28%', r: '72%' }, defs);
-      el('stop', { offset: '0%', 'stop-color': '#fff6d1', 'stop-opacity': '0.18' }, brassSheen);
-      el('stop', { offset: '55%', 'stop-color': '#d4a64c', 'stop-opacity': '0.04' }, brassSheen);
-      el('stop', { offset: '100%', 'stop-color': '#000000', 'stop-opacity': '0.18' }, brassSheen);
-
-      const walnutGrad = el('radialGradient', { id: 'walnutFrame', cx: '45%', cy: '35%', r: '70%' }, defs);
-      el('stop', { offset: '0%', 'stop-color': '#2c1d0f' }, walnutGrad);
-      el('stop', { offset: '65%', 'stop-color': '#180f07' }, walnutGrad);
-      el('stop', { offset: '100%', 'stop-color': '#0b0603' }, walnutGrad);
-
-      const crimsonBorderGrad = el('radialGradient', { id: 'crimsonBorder', cx: '50%', cy: '45%', r: '60%' }, defs);
-      el('stop', { offset: '0%', 'stop-color': '#8f1e24' }, crimsonBorderGrad);
-      el('stop', { offset: '100%', 'stop-color': '#4a0c10' }, crimsonBorderGrad);
-
-      const rivetGrad = el('radialGradient', { id: 'rivetDome', cx: '35%', cy: '30%', r: '65%' }, defs);
-      el('stop', { offset: '0%', 'stop-color': '#fff8dc' }, rivetGrad);
-      el('stop', { offset: '45%', 'stop-color': '#d4a64c' }, rivetGrad);
-      el('stop', { offset: '100%', 'stop-color': '#4f350c' }, rivetGrad);
-
-      const parchmentGrad = el('radialGradient', { id: 'parchmentCenter', cx: '50%', cy: '50%', r: '62%' }, defs);
-      el('stop', { offset: '0%', 'stop-color': '#fdf8ea' }, parchmentGrad);
-      el('stop', { offset: '70%', 'stop-color': '#e9dcc0' }, parchmentGrad);
-      el('stop', { offset: '100%', 'stop-color': '#cbb58c' }, parchmentGrad);
-
-      const tileCreamGrad = el('linearGradient', { id: 'tileCream', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, defs);
-      el('stop', { offset: '0%', 'stop-color': '#fcf6e8' }, tileCreamGrad);
-      el('stop', { offset: '100%', 'stop-color': '#e2d2b0' }, tileCreamGrad);
-
-      const cornerGoldGrad = el('radialGradient', { id: 'cornerGold', cx: '50%', cy: '50%', r: '70%' }, defs);
-      el('stop', { offset: '0%', 'stop-color': '#fff2c2' }, cornerGoldGrad);
-      el('stop', { offset: '100%', 'stop-color': '#b8862b' }, cornerGoldGrad);
-
-      const innerShadow = el('filter', { id: 'bevelShadow', x: '-12%', y: '-12%', width: '124%', height: '124%' }, defs);
-      el('feDropShadow', { dx: '0', dy: '6', stdDeviation: '9', 'flood-color': '#000', 'flood-opacity': '0.78' }, innerShadow);
-
-      const wedgeShadow = el('filter', { id: 'wedgeShadow', x: '-8%', y: '-8%', width: '116%', height: '116%' }, defs);
-      el('feDropShadow', { dx: '0', dy: '1.5', stdDeviation: '1.6', 'flood-color': '#000', 'flood-opacity': '0.28' }, wedgeShadow);
-
       const rLobe = 72;
 
-      el('path', { d: buildDouble8Path(432, rLobe), fill: 'url(#walnutFrame)', stroke: '#3a2610', 'stroke-width': 3.5, filter: 'url(#bevelShadow)' }, svg);
+      el('path', { d: buildDouble8Path(432, rLobe), fill: 'url(#mgfx-walnut)', stroke: '#3a2610', 'stroke-width': 3.5 }, svg);
       el('path', { d: buildDouble8Path(426, rLobe), fill: 'none', stroke: '#8c6220', 'stroke-width': 1.2, opacity: '0.6' }, svg);
 
-      el('path', { d: buildDouble8Path(421, rLobe), fill: 'url(#brassOuter)', stroke: '#fff2c6', 'stroke-width': 2.2 }, svg);
-      el('path', { d: buildDouble8Path(414, rLobe), fill: 'none', stroke: 'url(#brassBevel)', 'stroke-width': 3.2 }, svg);
+      el('path', { d: buildDouble8Path(421, rLobe), fill: 'url(#mgfx-brass-outer)', stroke: '#fff2c6', 'stroke-width': 2.2 }, svg);
+      el('path', { d: buildDouble8Path(414, rLobe), fill: 'none', stroke: 'url(#mgfx-brass-bevel)', 'stroke-width': 3.2 }, svg);
 
-      el('path', { d: buildDouble8Path(408, rLobe), fill: 'url(#crimsonBorder)', stroke: '#2b1908', 'stroke-width': 2 }, svg);
+      el('path', { d: buildDouble8Path(408, rLobe), fill: 'url(#mgfx-crimson)', stroke: '#2b1908', 'stroke-width': 2 }, svg);
 
       const outerSleepersGroup = el('g', { id: 'border-sleepers' }, svg);
       for (let i = 0; i < 160; i++) {
@@ -2927,9 +3236,9 @@
       el('path', { d: buildDouble8Path(404, rLobe), fill: 'none', stroke: '#fae3a2', 'stroke-width': 1.1 }, svg);
       el('path', { d: buildDouble8Path(397, rLobe), fill: 'none', stroke: '#fae3a2', 'stroke-width': 1.1 }, svg);
 
-      el('path', { d: buildDouble8Path(392, rLobe), fill: 'url(#brassOuter)', stroke: '#3a260a', 'stroke-width': 2 }, svg);
+      el('path', { d: buildDouble8Path(392, rLobe), fill: 'url(#mgfx-brass-outer)', stroke: '#3a260a', 'stroke-width': 2 }, svg);
       el('path', { d: buildDouble8Path(387, rLobe), fill: '#221709', stroke: '#d4a64c', 'stroke-width': 1.2 }, svg);
-      el('path', { d: buildDouble8Path(382, rLobe), fill: 'url(#parchmentCenter)', stroke: '#a87c32', 'stroke-width': 1.8 }, svg);
+      el('path', { d: buildDouble8Path(382, rLobe), fill: 'url(#mgfx-parchment)', stroke: '#a87c32', 'stroke-width': 1.8 }, svg);
 
       const rivetCount = 96;
       const rivetGroup = el('g', { id: 'brass-rivets' }, svg);
@@ -2937,7 +3246,7 @@
         const theta = (i / rivetCount) * Math.PI * 2;
         const p = double8Point(theta, 417.5, rLobe);
         el('circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 3.1, fill: '#291a06', opacity: '0.9' }, rivetGroup);
-        el('circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 2.3, fill: 'url(#rivetDome)' }, rivetGroup);
+        el('circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 2.3, fill: 'url(#mgfx-rivet)' }, rivetGroup);
       }
 
       const railGroup = el('g', { id: 'inner-railway-track' }, svg);
@@ -2962,15 +3271,15 @@
       const pillarGroup = el('g', { id: 'cleft-pillars' }, svg);
       [0, 90, 180, 270].forEach(deg => {
         const g = el('g', { transform: `rotate(${deg} ${D8_CX} ${D8_CY})` }, pillarGroup);
-        el('rect', { x: 486, y: 118, width: 28, height: 116, rx: 6, fill: 'url(#brassOuter)', stroke: '#fff0be', 'stroke-width': 1.5 }, g);
+        el('rect', { x: 486, y: 118, width: 28, height: 116, rx: 6, fill: 'url(#mgfx-brass-outer)', stroke: '#fff0be', 'stroke-width': 1.5 }, g);
         el('rect', { x: 492, y: 128, width: 16, height: 96, rx: 3, fill: 'none', stroke: '#4d3209', 'stroke-width': 1.4 }, g);
         el('circle', { cx: 500, cy: 134, r: 4.2, fill: '#2b1c07' }, g);
-        el('circle', { cx: 500, cy: 134, r: 3.1, fill: 'url(#rivetDome)' }, g);
+        el('circle', { cx: 500, cy: 134, r: 3.1, fill: 'url(#mgfx-rivet)' }, g);
         el('circle', { cx: 500, cy: 218, r: 4.2, fill: '#2b1c07' }, g);
-        el('circle', { cx: 500, cy: 218, r: 3.1, fill: 'url(#rivetDome)' }, g);
+        el('circle', { cx: 500, cy: 218, r: 3.1, fill: 'url(#mgfx-rivet)' }, g);
       });
 
-      const tilesGroup = el('g', { id: 'd8-tiles-group', filter: 'url(#wedgeShadow)' }, svg);
+      const tilesGroup = el('g', { id: 'd8-tiles-group' }, svg);
       D8_TILE_COORDS = [];
 
       const rTileOut = 381;
@@ -3002,7 +3311,7 @@
 
         el('path', {
           d: wedgeD, class: 'd8-tile-bg',
-          fill: tile.type === 'station' ? 'url(#tileCream)' : 'url(#cornerGold)',
+          fill: tile.type === 'station' ? 'url(#mgfx-tile-cream)' : 'url(#mgfx-corner-gold)',
           stroke: '#785420', 'stroke-width': 1.8
         }, g);
 
@@ -3057,12 +3366,23 @@
         }
       }
 
-      // Subtle radial brass lighting sheen overlay across the frame
-      el('path', { d: buildDouble8Path(421, rLobe), fill: 'url(#brassSheen)', 'pointer-events': 'none' }, svg);
+      el('path', { d: buildDouble8Path(421, rLobe), fill: 'url(#mgfx-brass-sheen)', 'pointer-events': 'none' }, svg);
       el('circle', { cx: D8_CX, cy: D8_CY, r: 238, fill: 'none', stroke: '#8c6220', 'stroke-width': 2.2, 'stroke-dasharray': '6 4', opacity: '0.75' }, svg);
     }
 
-    // In-place smooth-sliding token renderer
+    // Fast path: move only a single player's token without mutating all 32 SVG tiles
+    function updateSingleTokenPosition(idx) {
+      const p = State.players[idx];
+      const tok = document.getElementById(`tok-${idx}`);
+      if (!p || !tok) return;
+      const c = D8_TILE_COORDS[p.pos] || { x: 50, y: 50 };
+      const offsetX = ((idx % 3) - 1) * 1.6;
+      const offsetY = (Math.floor(idx / 3) - 0.3) * 1.6;
+      tok.style.left = `${c.x + offsetX}%`;
+      tok.style.top = `${c.y + offsetY}%`;
+    }
+
+    // In-place smooth-sliding token renderer (full tile badge reconciliation)
     function renderBoardTokens(landedIdx = null) {
       const layer = document.getElementById('token-layer');
       if (!layer) return;
@@ -3146,7 +3466,8 @@
     function logEvent(msg, cls = 'text-slate-200') {
       const log = document.getElementById('event-log');
       const div = document.createElement('div'); div.className = cls; div.textContent = msg;
-      log.appendChild(div); log.scrollTop = log.scrollHeight;
+      log.appendChild(div);
+      log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
     }
 
     function showToast(msg, color = '#fde047') {
@@ -3163,6 +3484,8 @@
       const tile = BOARD_TILES[idx];
       const st = State.tileState[idx];
       document.getElementById('deed-header').style.backgroundColor = tile.color;
+      const ticketNo = document.getElementById('deed-ticket-no');
+      if (ticketNo) ticketNo.textContent = `TKT-${String(tile.id + 1).padStart(3, '0')}`;
       document.getElementById('deed-name').textContent = tile.name;
       document.getElementById('deed-line').textContent = `${tile.line} • #${tile.id + 1} OF 32`;
       const mortBtn = document.getElementById('btn-mortgage');
@@ -3329,11 +3652,12 @@
       State.moveInt = setInterval(() => {
         p.pos = (p.pos + 1) % 32; AudioEngine.step();
         if (p.pos === 0) {
+          p.lapsCompleted = (p.lapsCompleted || 0) + 1;
           const bonus = getTerminusBonus(pIdx); p.cash += bonus;
           recordTransaction(p.name, 'Terminus Rush Bonus', bonus); AudioEngine.go();
           showCashDelta(bonus);
           showToast(`${p.name} Terminus Rush +${fmtMoney(bonus)}!`, '#4ade80');
-          logEvent(`${p.name} passed Terminus Rush (+${fmtMoney(bonus)}).`, 'text-emerald-300');
+          logEvent(`${p.name} passed Terminus Rush (+${fmtMoney(bonus)}) — Lap ${p.lapsCompleted}.`, 'text-emerald-300');
         }
         if (rem > 1) {
           const st = State.tileState[p.pos]; const tile = BOARD_TILES[p.pos];
@@ -3343,7 +3667,8 @@
             if (already < 60) { const grant = Math.min(60 - already, fare); State.players[st.owner].cash += grant; passEarnings[st.owner] = already + grant; }
           }
         }
-        renderBoardTokens();
+        // Only move the active token on intermediate steps (no full 32-tile SVG rewrite)
+        updateSingleTokenPosition(pIdx);
         if (--rem <= 0) {
           clearInterval(State.moveInt); State.moveInt = null; State.isMoving = false;
           renderBoardTokens(pIdx);
@@ -3419,7 +3744,6 @@
       }
       if (roll === 7 && tile.type === 'station' && !p.bankrupt) drawTransitCard(p, pIdx);
 
-      // Doubles handling: prevent extra roll if bankrupt; otherwise highlight & reset timer
       if (State.rolledDoubles) {
         if (p.bankrupt) {
           State.rolledDoubles = false;
@@ -3502,12 +3826,18 @@
       setSurgeAura(false);
       State.hasRolled = false; State.rolledDoubles = false; State.timerSeconds = 45;
       document.getElementById('hud-timer').textContent = '0:45';
-      let loops = 0, newRound = false;
+      let loops = 0;
       do {
         State.currentPlayerIdx = (State.currentPlayerIdx + 1) % State.players.length;
-        if (State.currentPlayerIdx === 0) newRound = true;
         loops++;
       } while (State.players[State.currentPlayerIdx].bankrupt && loops < State.players.length + 1);
+
+      // Advance round only when every active player has completed a full 32-square rotation
+      const activePlayers = State.players.filter(pl => !pl.bankrupt);
+      const minLaps = activePlayers.length
+        ? Math.min(...activePlayers.map(pl => pl.lapsCompleted || 0))
+        : 0;
+      const newRound = minLaps >= State.round;
 
       if (newRound) {
         State.previousRoundStatement = [...State.currentRoundStatement];
@@ -3515,7 +3845,7 @@
         if (SetupConfig.roundLimit > 0 && State.round > SetupConfig.roundLimit) {
           State.round = SetupConfig.roundLimit; updateUI(); endGameByRoundLimit(); return;
         }
-        logEvent(`--- Round ${State.round} Started (Bank Statement Renewed) ---`, 'text-amber-300 font-semibold');
+        logEvent(`--- Round ${State.round} Started (All Players Completed 32-Square Lap • Bank Statement Renewed) ---`, 'text-amber-300 font-semibold');
       }
       updateUI(); autoSaveIfEnabled();
       const next = State.players[State.currentPlayerIdx];
@@ -3523,12 +3853,17 @@
     }
 
     // =========================================================================
-    // SETTINGS & MODALS
+    // SETTINGS & MODALS (SMOOTH FADE + SCALE)
     // =========================================================================
     function updateSettingsButtons() {
       document.getElementById('settings-sfx-btn').textContent = AudioEngine.isEnabled() ? 'ON' : 'OFF';
       document.getElementById('settings-anim-btn').textContent = SetupConfig.centerAnim ? 'ON' : 'OFF';
-      document.getElementById('settings-fs-btn').textContent = document.fullscreenElement ? 'EXIT' : 'ENTER';
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      document.getElementById('settings-fs-btn').textContent = isFs ? 'EXIT' : 'ENTER';
+      const welcomeFsBtn = document.getElementById('welcome-fs-btn');
+      if (welcomeFsBtn) welcomeFsBtn.textContent = isFs ? '⛶ Exit Fullscreen' : '⛶ Fullscreen';
+      const setupFsBtn = document.getElementById('setup-fs-btn');
+      if (setupFsBtn) setupFsBtn.textContent = isFs ? '⛶ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
       document.getElementById('settings-autosave-btn').textContent = SetupConfig.autoSave ? 'ON' : 'OFF';
     }
     function togglePause() {
@@ -3540,13 +3875,21 @@
     function toggleSound() { AudioEngine.toggle(); updateSettingsButtons(); saveGameToStorage(false); }
     function toggleAutoSave() { SetupConfig.autoSave = !SetupConfig.autoSave; updateSettingsButtons(); setSettingsStatus(`Auto-Save ${SetupConfig.autoSave ? 'Enabled' : 'Disabled'}`); }
     function toggleFullscreen() {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-      else document.exitFullscreen?.().catch(() => {});
+      const el = document.documentElement;
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs) (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el)?.catch?.(() => {});
+      else (document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen)?.call(document)?.catch?.(() => {});
       setTimeout(updateSettingsButtons, 150);
     }
     function openSettingsModal() { updateSettingsButtons(); openModal('settings-modal'); }
-    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('is-open');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('is-open');
+    }
 
     function restartGame() {
       clearInterval(State.timerInt); State.timerInt = null;
@@ -3557,8 +3900,8 @@
       State.gameStarted = false; State.isPaused = false; State.isRolling = false; State.isMoving = false; State.hasRolled = false; State.rolledDoubles = false; State.timerSeconds = 45;
       document.getElementById('hud-timer').textContent = '0:45';
       document.getElementById('btn-pause').textContent = 'PAUSE';
-      ['gameover-modal','info-modal','settings-modal','bank-modal','portfolio-modal','buyout-modal','card-modal'].forEach(id => document.getElementById(id).classList.add('hidden'));
-      document.getElementById('setup-modal').classList.remove('hidden');
+      ['gameover-modal','info-modal','settings-modal','bank-modal','portfolio-modal','buyout-modal','card-modal','deed-modal'].forEach(id => closeModal(id));
+      openModal('setup-modal');
       refreshLastSaveButton(); renderSetupRoster(); initState(); updateUI();
     }
 
@@ -3566,13 +3909,13 @@
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
       if (e.key === 'p' || e.key === 'P') { togglePause(); return; }
       if (e.key === 'b' || e.key === 'B') {
-        if (!document.getElementById('bank-modal').classList.contains('hidden')) closeBankStatement();
+        if (isModalOpen('bank-modal')) closeBankStatement();
         else openBankStatement();
         return;
       }
       if (e.key === 'Escape') {
-        if (!document.getElementById('bank-modal').classList.contains('hidden')) closeBankStatement();
-        ['info-modal','settings-modal','portfolio-modal','buyout-modal','card-modal'].forEach(closeModal);
+        if (isModalOpen('bank-modal')) closeBankStatement();
+        ['info-modal','settings-modal','portfolio-modal','buyout-modal','card-modal','deed-modal'].forEach(closeModal);
         return;
       }
       if (isAnyOverlayOpen()) return;
@@ -3582,34 +3925,9 @@
 
     document.addEventListener('fullscreenchange', updateSettingsButtons);
 
-    // =========================================================================
-    // AUTO FULLSCREEN ON LAUNCH (with first-interaction fallback)
-    // =========================================================================
-    function launchFullscreen() {
-      const el = document.documentElement;
-      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-      if (!document.fullscreenElement && !document.webkitFullscreenElement && req) {
-        const res = req.call(el);
-        if (res && typeof res.catch === 'function') res.catch(() => {});
-      }
-      setTimeout(updateSettingsButtons, 150);
-    }
-
-    function setupAutoFullscreen() {
-      launchFullscreen();
-      const onFirstInteraction = () => {
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-          launchFullscreen();
-        }
-        window.removeEventListener('pointerdown', onFirstInteraction);
-        window.removeEventListener('keydown', onFirstInteraction);
-      };
-      window.addEventListener('pointerdown', onFirstInteraction, { once: true });
-      window.addEventListener('keydown', onFirstInteraction, { once: true });
-    }
-
     // Boot
     window.onload = () => {
+      MetropolyGFX.mountGlobalDefs();
       initWebGL2LeatherBackground();
       hydrateMetropolyBadges();
 
@@ -3626,6 +3944,7 @@
       } catch (e) {}
 
       loadOnlineImages();
+      assignRandomAINames();
       initState();
       buildBoardDOM();
       setCurrency(SetupConfig.currency);
@@ -3641,7 +3960,6 @@
       logEvent('Welcome to Metropoly London or NYC Edition!', 'text-amber-300');
       updateUI();
       startWelcomeAutoBoot();
-      setupAutoFullscreen();
     };
   </script>
 </body>
